@@ -1,0 +1,10 @@
+{
+  "description": "Sign-in from London, then 45 minutes later from Sydney (about 17,000 km).",
+  "tables": {
+    "SigninLogs": [
+      {"TimeGenerated": "-50m", "UserPrincipalName": "carol@contoso.co.uk", "IPAddress": "81.2.69.160", "ResultType": "0", "LocationDetails": {"city": "London", "countryOrRegion": "GB", "geoCoordinates": {"latitude": 51.5072, "longitude": -0.1276}}},
+      {"TimeGenerated": "-5m", "UserPrincipalName": "carol@contoso.co.uk", "IPAddress": "1.120.0.10", "ResultType": "0", "LocationDetails": {"city": "Sydney", "countryOrRegion": "AU", "geoCoordinates": {"latitude": -33.8688, "longitude": 151.2093}}}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"UserPrincipalName": "carol@contoso.co.uk", "Country": "AU", "PrevCountry": "GB"}}
+}

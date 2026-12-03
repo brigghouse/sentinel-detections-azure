@@ -1,0 +1,10 @@
+{
+  "description": "Near misses: a brute force against one user (40 failures, one account) is not a spray; 12 users each mistyping from their own IP is normal; a real spray pattern that ended 2 hours ago is outside the 1h window.",
+  "tables": {
+    "SigninLogs": [
+      {"_repeat": 40, "TimeGenerated": "-30m", "UserPrincipalName": "ceo@contoso.co.uk", "IPAddress": "198.51.100.7", "ResultType": "50126", "Location": "GB"},
+      {"_repeat": 12, "TimeGenerated": "-15m", "UserPrincipalName": "staff{i}@contoso.co.uk", "IPAddress": "192.0.2.{i}", "ResultType": "50126", "Location": "GB"},
+      {"_repeat": 12, "TimeGenerated": "-2h", "UserPrincipalName": "old{i}@contoso.co.uk", "IPAddress": "203.0.113.99", "ResultType": "50126", "Location": "RU"}
+    ]
+  }
+}

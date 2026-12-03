@@ -1,0 +1,19 @@
+{
+  "description": "A direct 'Add member to role' that makes a user Global Administrator, with the role in modifiedProperties as Entra ID logs it.",
+  "tables": {
+    "AuditLogs": [
+      {
+        "TimeGenerated": "-30m", "OperationName": "Add member to role", "Category": "RoleManagement", "Result": "success", "CorrelationId": "c-ga-1",
+        "InitiatedBy": {"user": {"userPrincipalName": "it.admin@contoso.co.uk", "ipAddress": "203.0.113.88"}},
+        "TargetResources": [{
+          "type": "User", "userPrincipalName": "backdoor@contoso.co.uk", "id": "u-backdoor", "displayName": "Backdoor",
+          "modifiedProperties": [
+            {"displayName": "Role.TemplateId", "newValue": "\"62e90394-69f5-4237-9190-012177145e10\""},
+            {"displayName": "Role.DisplayName", "newValue": "\"Global Administrator\""}
+          ]
+        }]
+      }
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"TargetName": "backdoor@contoso.co.uk", "Initiator": "it.admin@contoso.co.uk"}}
+}

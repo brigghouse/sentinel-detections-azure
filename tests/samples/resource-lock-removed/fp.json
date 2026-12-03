@@ -1,0 +1,10 @@
+{
+  "description": "Near misses: a lock created (WRITE); a lock delete that only reached the Start stage and then failed.",
+  "tables": {
+    "AzureActivity": [
+      {"TimeGenerated": "-15m", "OperationNameValue": "MICROSOFT.AUTHORIZATION/LOCKS/WRITE", "ActivityStatusValue": "Success", "CorrelationId": "l1", "Caller": "dan@contoso.co.uk", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sentinel/providers/microsoft.authorization/locks/do-not-delete"},
+      {"TimeGenerated": "-10m", "OperationNameValue": "MICROSOFT.AUTHORIZATION/LOCKS/DELETE", "ActivityStatusValue": "Start", "CorrelationId": "l2", "Caller": "eve@contoso.co.uk", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sentinel/providers/microsoft.authorization/locks/do-not-delete"},
+      {"TimeGenerated": "-9m", "OperationNameValue": "MICROSOFT.AUTHORIZATION/LOCKS/DELETE", "ActivityStatusValue": "Failure", "CorrelationId": "l2", "Caller": "eve@contoso.co.uk", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sentinel/providers/microsoft.authorization/locks/do-not-delete"}
+    ]
+  }
+}

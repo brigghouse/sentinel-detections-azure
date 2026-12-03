@@ -1,0 +1,29 @@
+{
+  "description": "Near misses: consent to an app for only User.Read and openid (sign-in only); a failed consent for Mail.Read; Mail.ReadBasic is not Mail.Read (exact scope match, not substring).",
+  "tables": {
+    "AuditLogs": [
+      {
+        "TimeGenerated": "-20m", "OperationName": "Consent to application", "Result": "success",
+        "InitiatedBy": {"user": {"userPrincipalName": "rita@contoso.co.uk", "ipAddress": "81.2.69.30"}},
+        "TargetResources": [{"displayName": "Zoom", "id": "sp-0002", "modifiedProperties": [
+          {"displayName": "ConsentContext.IsAdminConsent", "newValue": "\"False\""},
+          {"displayName": "ConsentAction.Permissions", "newValue": "\"[] => [[Id: def, ConsentType: Principal, Scope: User.Read openid profile email, CreatedDateTime: ]]; \""}
+        ]}]
+      },
+      {
+        "TimeGenerated": "-15m", "OperationName": "Consent to application", "Result": "failure",
+        "InitiatedBy": {"user": {"userPrincipalName": "sam@contoso.co.uk", "ipAddress": "81.2.69.31"}},
+        "TargetResources": [{"displayName": "Mail Helper", "id": "sp-0003", "modifiedProperties": [
+          {"displayName": "ConsentAction.Permissions", "newValue": "\"[] => [[Id: ghi, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]; \""}
+        ]}]
+      },
+      {
+        "TimeGenerated": "-10m", "OperationName": "Consent to application", "Result": "success",
+        "InitiatedBy": {"user": {"userPrincipalName": "tom@contoso.co.uk", "ipAddress": "81.2.69.32"}},
+        "TargetResources": [{"displayName": "Calendar Sync", "id": "sp-0004", "modifiedProperties": [
+          {"displayName": "ConsentAction.Permissions", "newValue": "\"[] => [[Id: jkl, ConsentType: Principal, Scope: Mail.ReadBasic Calendars.Read, CreatedDateTime: ]]; \""}
+        ]}]
+      }
+    ]
+  }
+}

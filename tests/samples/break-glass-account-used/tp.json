@@ -1,0 +1,13 @@
+{
+  "description": "A failed then successful sign-in by a break-glass account. The UPN in the log is upper-case and the watchlist is lower-case, so the match must be case-insensitive.",
+  "tables": {
+    "Watchlist": [
+      {"TimeGenerated": "-7d", "LastUpdatedTimeUTC": "-7d", "WatchlistAlias": "BreakGlassAccounts", "SearchKey": "bg-admin1@contoso.onmicrosoft.com", "_DTItemId": "bg-1", "_DTItemStatus": "Create"}
+    ],
+    "SigninLogs": [
+      {"TimeGenerated": "-8m", "UserPrincipalName": "BG-Admin1@contoso.onmicrosoft.com", "IPAddress": "198.51.100.200", "ResultType": "50126", "AppDisplayName": "Azure Portal"},
+      {"TimeGenerated": "-6m", "UserPrincipalName": "BG-Admin1@contoso.onmicrosoft.com", "IPAddress": "198.51.100.200", "ResultType": "0", "AppDisplayName": "Azure Portal"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"IPAddress": "198.51.100.200", "Attempts": 2, "Successes": 1}}
+}

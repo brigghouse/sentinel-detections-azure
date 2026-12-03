@@ -1,0 +1,10 @@
+{
+  "description": "Five MFA denials (500121) in 10 minutes, then the user approves and an MFA sign-in succeeds.",
+  "tables": {
+    "SigninLogs": [
+      {"_repeat": 5, "TimeGenerated": "-3{i}m", "UserPrincipalName": "heidi@contoso.co.uk", "IPAddress": "185.220.101.4", "ResultType": "500121", "Status": {"errorCode": 500121, "additionalDetails": "MFA denied; user declined the authentication"}},
+      {"TimeGenerated": "-25m", "UserPrincipalName": "heidi@contoso.co.uk", "IPAddress": "185.220.101.4", "ResultType": "0", "AuthenticationRequirement": "multiFactorAuthentication", "AppDisplayName": "OfficeHome", "Location": "DE"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"UserPrincipalName": "heidi@contoso.co.uk", "Denials": 5, "SuccessIP": "185.220.101.4"}}
+}

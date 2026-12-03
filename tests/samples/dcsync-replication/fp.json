@@ -1,0 +1,13 @@
+{
+  "description": "Near misses: DC02$ replicating (normal); the Entra Connect account allowlisted by SID (lower-case SID in watchlist); a user reading a different property set on the same object; an account named MSOL_fake that is NOT on the allowlist would alert, so it is in the TP-style check below as a control (excluded here).",
+  "tables": {
+    "Watchlist": [
+      {"TimeGenerated": "-30d", "LastUpdatedTimeUTC": "-30d", "WatchlistAlias": "AllowedReplicationAccounts", "SearchKey": "s-1-5-21-1111-2222-3333-5555", "_DTItemId": "ar-1", "_DTItemStatus": "Create", "WatchlistItem": {"Account": "MSOL_8f2c1a9b0d4e"}}
+    ],
+    "SecurityEvent": [
+      {"TimeGenerated": "-10m", "EventID": 4662, "Computer": "dc01", "SubjectUserName": "DC02$", "SubjectDomainName": "CONTOSO", "SubjectUserSid": "S-1-5-21-1111-2222-3333-1002", "AccessMask": "0x100", "Properties": "%%7688\r\n\t\t{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}"},
+      {"TimeGenerated": "-10m", "EventID": 4662, "Computer": "dc01", "SubjectUserName": "MSOL_8f2c1a9b0d4e", "SubjectDomainName": "CONTOSO", "SubjectUserSid": "S-1-5-21-1111-2222-3333-5555", "AccessMask": "0x100", "Properties": "%%7688\r\n\t\t{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}"},
+      {"TimeGenerated": "-10m", "EventID": 4662, "Computer": "dc01", "SubjectUserName": "auditor", "SubjectDomainName": "CONTOSO", "SubjectUserSid": "S-1-5-21-1111-2222-3333-6666", "AccessMask": "0x10", "Properties": "%%7684\r\n\t\t{bf967a86-0de6-11d0-a285-00aa003049e2}"}
+    ]
+  }
+}

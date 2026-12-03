@@ -1,0 +1,12 @@
+{
+  "description": "Event 1102 on a server, and wevtutil cl System run on a workstation.",
+  "tables": {
+    "SecurityEvent": [
+      {"TimeGenerated": "-30m", "EventID": 1102, "Computer": "srv-file-01.contoso.local", "Account": "CONTOSO\\adm.mallory", "EventSourceName": "Microsoft-Windows-Eventlog", "Activity": "1102 - The audit log was cleared."}
+    ],
+    "DeviceProcessEvents": [
+      {"TimeGenerated": "-20m", "DeviceName": "ws-dev-09.contoso.local", "AccountDomain": "CONTOSO", "AccountName": "mallory", "FileName": "wevtutil.exe", "ProcessId": 800, "ProcessCommandLine": "wevtutil.exe cl System"}
+    ]
+  },
+  "expect": {"rows": 2, "contains": {"AccountName": "adm.mallory", "HostName": "srv-file-01.contoso.local"}}
+}

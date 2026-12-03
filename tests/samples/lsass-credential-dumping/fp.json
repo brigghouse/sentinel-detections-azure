@@ -1,0 +1,12 @@
+{
+  "description": "Near misses: Defender's MsMpEng.exe opening lsass from its real folder; ProcDump taking a dump of a different process; rundll32 loading comsvcs for something other than MiniDump.",
+  "tables": {
+    "DeviceEvents": [
+      {"TimeGenerated": "-15m", "DeviceName": "ws-01", "ActionType": "OpenProcessApiCall", "FileName": "lsass.exe", "InitiatingProcessFileName": "MsMpEng.exe", "InitiatingProcessFolderPath": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.24090.11-0\\MsMpEng.exe", "InitiatingProcessId": 3000, "InitiatingProcessAccountName": "system"}
+    ],
+    "DeviceProcessEvents": [
+      {"TimeGenerated": "-20m", "DeviceName": "srv-01", "AccountName": "dev", "FileName": "procdump.exe", "ProcessId": 11, "ProcessCommandLine": "procdump.exe -ma w3wp.exe C:\\dumps\\w3wp.dmp"},
+      {"TimeGenerated": "-18m", "DeviceName": "srv-02", "AccountName": "dev", "FileName": "rundll32.exe", "ProcessId": 12, "ProcessCommandLine": "rundll32.exe comsvcs.dll,DllRegisterServer"}
+    ]
+  }
+}

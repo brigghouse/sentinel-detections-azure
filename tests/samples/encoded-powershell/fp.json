@@ -1,0 +1,14 @@
+{
+  "description": "Near misses: -ExecutionPolicy Bypass -File (starts with -e but is not -EncodedCommand); an encoded payload on the EncodedCommandAllowlist (SHA-256 of the Base64 text); -e followed by a short word, not Base64; cmd.exe whose command line contains -enc.",
+  "tables": {
+    "Watchlist": [
+      {"TimeGenerated": "-10d", "LastUpdatedTimeUTC": "-10d", "WatchlistAlias": "EncodedCommandAllowlist", "SearchKey": "6489c4a2a1228a2b3a66662070a7c03ab77149feb6a184bded2b83bfb482dc84", "_DTItemId": "ec-1", "_DTItemStatus": "Create", "WatchlistItem": {"Owner": "Endpoint team", "Reason": "Inventory script from RMM"}}
+    ],
+    "DeviceProcessEvents": [
+      {"TimeGenerated": "-20m", "DeviceName": "ws-01", "AccountName": "a", "FileName": "powershell.exe", "ProcessId": 1, "ProcessCommandLine": "powershell.exe -ExecutionPolicy Bypass -File C:\\Scripts\\backup.ps1"},
+      {"TimeGenerated": "-18m", "DeviceName": "ws-02", "AccountName": "b", "FileName": "powershell.exe", "ProcessId": 2, "ProcessCommandLine": "powershell.exe -NonInteractive -enc RwBlAHQALQBDAGkAbQBJAG4AcwB0AGEAbgBjAGUAIABXAGkAbgAzADIAXwBPAHAAZQByAGEAdABpAG4AZwBTAHkAcwB0AGUAbQAgAHwAIABTAGUAbABlAGMAdAAgAEMAYQBwAHQAaQBvAG4A"},
+      {"TimeGenerated": "-16m", "DeviceName": "ws-03", "AccountName": "c", "FileName": "powershell.exe", "ProcessId": 3, "ProcessCommandLine": "powershell.exe -e Write-Host"},
+      {"TimeGenerated": "-14m", "DeviceName": "ws-04", "AccountName": "d", "FileName": "cmd.exe", "ProcessId": 4, "ProcessCommandLine": "cmd.exe /c echo -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIAA="}
+    ]
+  }
+}

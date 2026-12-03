@@ -1,0 +1,10 @@
+{
+  "description": "One IP fails once against each of 12 users with 50126, then one of the sprayed users signs in successfully from the same IP.",
+  "tables": {
+    "SigninLogs": [
+      {"_repeat": 12, "TimeGenerated": "-40m", "UserPrincipalName": "user{i}@contoso.co.uk", "IPAddress": "203.0.113.50", "ResultType": "50126", "AppDisplayName": "Office 365 Exchange Online", "UserAgent": "python-requests/2.31", "Location": "NL"},
+      {"TimeGenerated": "-20m", "UserPrincipalName": "user7@contoso.co.uk", "IPAddress": "203.0.113.50", "ResultType": "0", "AppDisplayName": "Office 365 Exchange Online", "Location": "NL"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"IPAddress": "203.0.113.50", "AlertSeverity": "High", "DistinctUsers": 12}}
+}

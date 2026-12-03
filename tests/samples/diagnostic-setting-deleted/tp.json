@@ -1,0 +1,10 @@
+{
+  "description": "Deletion of the Key Vault's diagnostic setting, recorded as Start and Success events with the same CorrelationId (must produce one alert, not two).",
+  "tables": {
+    "AzureActivity": [
+      {"TimeGenerated": "-12m", "OperationNameValue": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE", "ActivityStatusValue": "Start", "CorrelationId": "corr-diag-1", "Caller": "carl@contoso.co.uk", "CallerIpAddress": "203.0.113.20", "SubscriptionId": "0000", "ResourceGroup": "rg-sec", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sec/providers/microsoft.keyvault/vaults/kv-soc/providers/microsoft.insights/diagnosticsettings/send-to-sentinel"},
+      {"TimeGenerated": "-11m", "OperationNameValue": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE", "ActivityStatusValue": "Success", "CorrelationId": "corr-diag-1", "Caller": "carl@contoso.co.uk", "CallerIpAddress": "203.0.113.20", "SubscriptionId": "0000", "ResourceGroup": "rg-sec", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sec/providers/microsoft.keyvault/vaults/kv-soc/providers/microsoft.insights/diagnosticsettings/send-to-sentinel"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"DiagnosticSettingName": "send-to-sentinel", "MonitoredResourceId": "/subscriptions/0000/resourcegroups/rg-sec/providers/microsoft.keyvault/vaults/kv-soc"}}
+}

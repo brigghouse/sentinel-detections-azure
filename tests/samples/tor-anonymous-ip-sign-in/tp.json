@@ -1,0 +1,14 @@
+{
+  "description": "A successful sign-in from an IP on the TorExitNodes watchlist, and a failed sign-in that Entra ID Protection flagged as anonymizedIPAddress.",
+  "tables": {
+    "Watchlist": [
+      {"TimeGenerated": "-1d", "LastUpdatedTimeUTC": "-1d", "WatchlistAlias": "TorExitNodes", "SearchKey": "185.220.101.1", "_DTItemId": "tor-1", "_DTItemStatus": "Create", "WatchlistItem": {"IPAddress": "185.220.101.1"}},
+      {"TimeGenerated": "-1d", "LastUpdatedTimeUTC": "-1d", "WatchlistAlias": "TorExitNodes", "SearchKey": "185.220.101.2", "_DTItemId": "tor-2", "_DTItemStatus": "Create", "WatchlistItem": {"IPAddress": "185.220.101.2"}}
+    ],
+    "SigninLogs": [
+      {"TimeGenerated": "-15m", "UserPrincipalName": "leo@contoso.co.uk", "IPAddress": "185.220.101.1", "ResultType": "0", "AppDisplayName": "OfficeHome", "RiskEventTypes_V2": "[]"},
+      {"TimeGenerated": "-10m", "UserPrincipalName": "mia@contoso.co.uk", "IPAddress": "45.83.64.1", "ResultType": "50126", "RiskEventTypes_V2": "[\"anonymizedIPAddress\",\"unfamiliarFeatures\"]"}
+    ]
+  },
+  "expect": {"rows": 2, "contains": {"UserPrincipalName": "leo@contoso.co.uk", "AlertSeverity": "High", "Source": "Tor watchlist"}}
+}

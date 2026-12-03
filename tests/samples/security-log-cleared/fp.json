@@ -1,0 +1,13 @@
+{
+  "description": "Near misses: wevtutil querying events (qe) and exporting a log (epl); event 1100 (logging service shut down); Get-EventLog in PowerShell.",
+  "tables": {
+    "SecurityEvent": [
+      {"TimeGenerated": "-30m", "EventID": 1100, "Computer": "srv-01", "Account": "CONTOSO\\svc"}
+    ],
+    "DeviceProcessEvents": [
+      {"TimeGenerated": "-20m", "DeviceName": "ws-01", "AccountName": "a", "FileName": "wevtutil.exe", "ProcessCommandLine": "wevtutil.exe qe Security /c:5 /f:text"},
+      {"TimeGenerated": "-19m", "DeviceName": "ws-01", "AccountName": "a", "FileName": "wevtutil.exe", "ProcessCommandLine": "wevtutil.exe epl Security C:\\backup\\sec.evtx"},
+      {"TimeGenerated": "-18m", "DeviceName": "ws-01", "AccountName": "a", "FileName": "powershell.exe", "ProcessCommandLine": "powershell.exe Get-EventLog -LogName Security -Newest 10"}
+    ]
+  }
+}

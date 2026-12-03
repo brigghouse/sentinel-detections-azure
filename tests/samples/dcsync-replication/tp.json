@@ -1,0 +1,9 @@
+{
+  "description": "A user account exercises DS-Replication-Get-Changes and Get-Changes-All on the domain object. Properties text copies the 4662 format with %% codes, braces and tab/newline separators.",
+  "tables": {
+    "SecurityEvent": [
+      {"_repeat": 2, "TimeGenerated": "-1{i}m", "EventID": 4662, "Computer": "dc01.contoso.local", "SubjectUserName": "helpdesk.tmp", "SubjectDomainName": "CONTOSO", "SubjectUserSid": "S-1-5-21-1111-2222-3333-4444", "SubjectLogonId": "0x3e7a1f", "AccessMask": "0x100", "ObjectType": "%{19195a5b-6da0-11d0-afd3-00c04fd930c9}", "Properties": "%%7688\r\n\t\t{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}\r\n\t\t{1131f6aa-9c07-11d1-f79f-00c04fc2dcd2}\r\n\t{19195a5b-6da0-11d0-afd3-00c04fd930c9}"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"SubjectUserName": "helpdesk.tmp", "Events": 2}}
+}

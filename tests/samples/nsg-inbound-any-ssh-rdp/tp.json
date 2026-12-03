@@ -1,0 +1,14 @@
+{
+  "description": "Two changes: a securityRules write opening 3389 from '*' (body on the Start event, success event separate, as AzureActivity records it), and a whole-NSG write with an inline rule opening 20-25 from 0.0.0.0/0 via destinationPortRanges.",
+  "tables": {
+    "AzureActivity": [
+      {"TimeGenerated": "-30m", "OperationNameValue": "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE", "ActivityStatusValue": "Start", "CorrelationId": "corr-nsg-1", "Caller": "bella@contoso.co.uk", "CallerIpAddress": "203.0.113.10", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-web/providers/microsoft.network/networksecuritygroups/nsg-web/securityrules/allow-rdp-temp", "ResourceGroup": "rg-web", "SubscriptionId": "0000",
+       "Properties_d": {"requestbody": "{\"properties\":{\"protocol\":\"Tcp\",\"sourcePortRange\":\"*\",\"destinationPortRange\":\"3389\",\"sourceAddressPrefix\":\"*\",\"destinationAddressPrefix\":\"*\",\"access\":\"Allow\",\"priority\":100,\"direction\":\"Inbound\"}}"}},
+      {"TimeGenerated": "-29m", "OperationNameValue": "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE", "ActivityStatusValue": "Success", "CorrelationId": "corr-nsg-1", "Caller": "bella@contoso.co.uk", "CallerIpAddress": "203.0.113.10", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-web/providers/microsoft.network/networksecuritygroups/nsg-web/securityrules/allow-rdp-temp", "ResourceGroup": "rg-web", "SubscriptionId": "0000", "Properties_d": {}},
+      {"TimeGenerated": "-10m", "OperationNameValue": "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/WRITE", "ActivityStatusValue": "Start", "CorrelationId": "corr-nsg-2", "Caller": "deploy-sp", "CallerIpAddress": "20.50.1.1", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-ops/providers/microsoft.network/networksecuritygroups/nsg-ops", "ResourceGroup": "rg-ops", "SubscriptionId": "0000",
+       "Properties_d": {"requestbody": "{\"location\":\"uksouth\",\"properties\":{\"securityRules\":[{\"name\":\"allow-https\",\"properties\":{\"protocol\":\"Tcp\",\"sourceAddressPrefix\":\"*\",\"destinationPortRange\":\"443\",\"access\":\"Allow\",\"direction\":\"Inbound\",\"priority\":100}},{\"name\":\"legacy-mgmt\",\"properties\":{\"protocol\":\"*\",\"sourceAddressPrefixes\":[\"10.0.0.0/8\",\"0.0.0.0/0\"],\"destinationPortRanges\":[\"80\",\"20-25\"],\"access\":\"Allow\",\"direction\":\"Inbound\",\"priority\":110}}]}}"}},
+      {"TimeGenerated": "-9m", "OperationNameValue": "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/WRITE", "ActivityStatusValue": "Success", "CorrelationId": "corr-nsg-2", "Caller": "deploy-sp", "CallerIpAddress": "20.50.1.1", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-ops/providers/microsoft.network/networksecuritygroups/nsg-ops", "ResourceGroup": "rg-ops", "SubscriptionId": "0000", "Properties_d": {}}
+    ]
+  },
+  "expect": {"rows": 2, "contains": {"RuleName": "legacy-mgmt", "Caller": "bella@contoso.co.uk"}}
+}

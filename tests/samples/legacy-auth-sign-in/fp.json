@@ -1,0 +1,13 @@
+{
+  "description": "Near misses: a failed IMAP4 attempt (blocked as intended); a modern 'Browser' sign-in; the scan-to-email printer account on the LegacyAuthExceptions watchlist using Authenticated SMTP.",
+  "tables": {
+    "Watchlist": [
+      {"TimeGenerated": "-30d", "LastUpdatedTimeUTC": "-30d", "WatchlistAlias": "LegacyAuthExceptions", "SearchKey": "mfp-scan@contoso.co.uk", "_DTItemId": "la-1", "_DTItemStatus": "Create"}
+    ],
+    "SigninLogs": [
+      {"TimeGenerated": "-3h", "UserPrincipalName": "xena@contoso.co.uk", "IPAddress": "45.155.205.11", "ResultType": "53003", "ClientAppUsed": "IMAP4"},
+      {"TimeGenerated": "-3h", "UserPrincipalName": "xena@contoso.co.uk", "IPAddress": "81.2.69.50", "ResultType": "0", "ClientAppUsed": "Browser"},
+      {"TimeGenerated": "-2h", "UserPrincipalName": "MFP-Scan@contoso.co.uk", "IPAddress": "81.2.69.51", "ResultType": "0", "ClientAppUsed": "Authenticated SMTP"}
+    ]
+  }
+}

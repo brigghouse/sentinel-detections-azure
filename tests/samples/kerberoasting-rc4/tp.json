@@ -1,0 +1,9 @@
+{
+  "description": "One user requests RC4 tickets for 5 different service accounts from one workstation in 2 minutes (Rubeus kerberoast pattern). IpAddress has the ::ffff: prefix as Windows logs it.",
+  "tables": {
+    "SecurityEvent": [
+      {"_repeat": 5, "TimeGenerated": "-3{i}m", "EventID": 4769, "Computer": "dc01.contoso.local", "TargetUserName": "jdoe@CONTOSO.LOCAL", "TargetDomainName": "CONTOSO.LOCAL", "ServiceName": "svc_sql{i}", "TicketEncryptionType": "0x17", "TicketOptions": "0x40810000", "Status": "0x0", "IpAddress": "::ffff:10.10.5.23"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"RequestingAccount": "jdoe", "ClientIP": "10.10.5.23", "DistinctServices": 5}}
+}

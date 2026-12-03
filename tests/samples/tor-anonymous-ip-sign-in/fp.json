@@ -1,0 +1,15 @@
+{
+  "description": "Near misses: a sign-in from an IP whose watchlist item was deleted; a sign-in with an unrelated risk event; a Tor sign-in from 3 hours ago (outside the window).",
+  "tables": {
+    "Watchlist": [
+      {"TimeGenerated": "-3d", "LastUpdatedTimeUTC": "-3d", "WatchlistAlias": "TorExitNodes", "SearchKey": "185.220.101.9", "_DTItemId": "tor-9", "_DTItemStatus": "Create"},
+      {"TimeGenerated": "-1d", "LastUpdatedTimeUTC": "-1d", "WatchlistAlias": "TorExitNodes", "SearchKey": "185.220.101.9", "_DTItemId": "tor-9", "_DTItemStatus": "Delete"},
+      {"TimeGenerated": "-1d", "LastUpdatedTimeUTC": "-1d", "WatchlistAlias": "TorExitNodes", "SearchKey": "185.220.101.1", "_DTItemId": "tor-1", "_DTItemStatus": "Create"}
+    ],
+    "SigninLogs": [
+      {"TimeGenerated": "-15m", "UserPrincipalName": "nina@contoso.co.uk", "IPAddress": "185.220.101.9", "ResultType": "0", "RiskEventTypes_V2": "[]"},
+      {"TimeGenerated": "-15m", "UserPrincipalName": "oscar@contoso.co.uk", "IPAddress": "81.2.69.20", "ResultType": "0", "RiskEventTypes_V2": "[\"unfamiliarFeatures\"]"},
+      {"TimeGenerated": "-3h", "UserPrincipalName": "pat@contoso.co.uk", "IPAddress": "185.220.101.1", "ResultType": "0", "RiskEventTypes_V2": "[]"}
+    ]
+  }
+}

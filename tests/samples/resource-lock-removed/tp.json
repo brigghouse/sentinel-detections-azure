@@ -1,0 +1,9 @@
+{
+  "description": "A CanNotDelete lock removed from the Sentinel workspace resource group.",
+  "tables": {
+    "AzureActivity": [
+      {"TimeGenerated": "-15m", "OperationNameValue": "MICROSOFT.AUTHORIZATION/LOCKS/DELETE", "ActivityStatusValue": "Success", "CorrelationId": "corr-lock-1", "Caller": "dan@contoso.co.uk", "CallerIpAddress": "203.0.113.30", "SubscriptionId": "0000", "ResourceGroup": "rg-sentinel", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sentinel/providers/microsoft.authorization/locks/do-not-delete"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"LockName": "do-not-delete", "LockedScope": "/subscriptions/0000/resourcegroups/rg-sentinel"}}
+}

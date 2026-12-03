@@ -1,0 +1,9 @@
+{
+  "description": "A successful IMAP4 sign-in (no MFA possible) from an overseas IP.",
+  "tables": {
+    "SigninLogs": [
+      {"TimeGenerated": "-3h", "UserPrincipalName": "wendy@contoso.co.uk", "IPAddress": "45.155.205.10", "ResultType": "0", "ClientAppUsed": "IMAP4", "AppDisplayName": "Office 365 Exchange Online", "Location": "RO"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"UserPrincipalName": "wendy@contoso.co.uk", "ClientAppUsed": "IMAP4"}}
+}

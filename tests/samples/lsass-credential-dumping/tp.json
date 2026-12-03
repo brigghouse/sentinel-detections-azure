@@ -1,0 +1,13 @@
+{
+  "description": "comsvcs.dll MiniDump via rundll32, ProcDump -ma lsass, and an OpenProcessApiCall on lsass.exe from an unsigned tool in a user folder.",
+  "tables": {
+    "DeviceProcessEvents": [
+      {"TimeGenerated": "-25m", "DeviceName": "ws-hr-07.contoso.local", "AccountDomain": "CONTOSO", "AccountName": "jdoe", "FileName": "rundll32.exe", "ProcessId": 7001, "ProcessCommandLine": "rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump 664 C:\\Users\\Public\\l.dmp full", "InitiatingProcessFileName": "cmd.exe"},
+      {"TimeGenerated": "-20m", "DeviceName": "srv-sql-01.contoso.local", "AccountDomain": "CONTOSO", "AccountName": "adm.temp", "FileName": "procdump64.exe", "ProcessId": 7002, "ProcessCommandLine": "procdump64.exe -accepteula -ma lsass.exe C:\\temp\\out.dmp", "InitiatingProcessFileName": "cmd.exe"}
+    ],
+    "DeviceEvents": [
+      {"TimeGenerated": "-15m", "DeviceName": "ws-hr-08.contoso.local", "ActionType": "OpenProcessApiCall", "FileName": "lsass.exe", "InitiatingProcessFileName": "svchost.exe", "InitiatingProcessFolderPath": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\svchost.exe", "InitiatingProcessId": 9100, "InitiatingProcessCommandLine": "svchost.exe", "InitiatingProcessAccountName": "jdoe", "InitiatingProcessAccountDomain": "CONTOSO"}
+    ]
+  },
+  "expect": {"rows": 3, "contains": {"ActorProcess": "svchost.exe", "DetectionSource": "OpenProcess on lsass.exe"}}
+}

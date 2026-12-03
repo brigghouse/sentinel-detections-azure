@@ -1,0 +1,12 @@
+{
+  "description": "Near misses: AES (0x12) tickets for 10 services; RC4 for 2 services (legacy app); RC4 for 5 computer-account services; RC4 requests by a machine account; failed (0x1F) RC4 requests.",
+  "tables": {
+    "SecurityEvent": [
+      {"_repeat": 10, "TimeGenerated": "-20m", "EventID": 4769, "Computer": "dc01", "TargetUserName": "amy@CONTOSO.LOCAL", "TargetDomainName": "CONTOSO.LOCAL", "ServiceName": "svc_web{i}", "TicketEncryptionType": "0x12", "Status": "0x0", "IpAddress": "::ffff:10.10.5.30"},
+      {"_repeat": 2, "TimeGenerated": "-20m", "EventID": 4769, "Computer": "dc01", "TargetUserName": "ben@CONTOSO.LOCAL", "TargetDomainName": "CONTOSO.LOCAL", "ServiceName": "svc_legacy{i}", "TicketEncryptionType": "0x17", "Status": "0x0", "IpAddress": "::ffff:10.10.5.31"},
+      {"_repeat": 5, "TimeGenerated": "-20m", "EventID": 4769, "Computer": "dc01", "TargetUserName": "cat@CONTOSO.LOCAL", "TargetDomainName": "CONTOSO.LOCAL", "ServiceName": "FS0{i}$", "TicketEncryptionType": "0x17", "Status": "0x0", "IpAddress": "::ffff:10.10.5.32"},
+      {"_repeat": 5, "TimeGenerated": "-20m", "EventID": 4769, "Computer": "dc01", "TargetUserName": "WS-05$@CONTOSO.LOCAL", "TargetDomainName": "CONTOSO.LOCAL", "ServiceName": "svc_x{i}", "TicketEncryptionType": "0x17", "Status": "0x0", "IpAddress": "::ffff:10.10.5.33"},
+      {"_repeat": 5, "TimeGenerated": "-20m", "EventID": 4769, "Computer": "dc01", "TargetUserName": "dan@CONTOSO.LOCAL", "TargetDomainName": "CONTOSO.LOCAL", "ServiceName": "svc_y{i}", "TicketEncryptionType": "0x17", "Status": "0x1F", "IpAddress": "::ffff:10.10.5.34"}
+    ]
+  }
+}

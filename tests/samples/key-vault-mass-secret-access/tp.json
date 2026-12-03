@@ -1,0 +1,12 @@
+{
+  "description": "A user who normally reads 2 secrets an hour reads 15 distinct secrets from two vaults in 20 minutes.",
+  "tables": {
+    "AzureDiagnostics": [
+      {"_repeat": 2, "TimeGenerated": "-3d", "ResourceProvider": "MICROSOFT.KEYVAULT", "Category": "AuditEvent", "OperationName": "SecretGet", "ResultType": "Success", "Resource": "KV-PROD-UKS", "ResourceId": "/SUBSCRIPTIONS/0000/RESOURCEGROUPS/RG-PROD/PROVIDERS/MICROSOFT.KEYVAULT/VAULTS/KV-PROD-UKS", "id_s": "https://kv-prod-uks.vault.azure.net/secrets/app-secret-{i}/abc", "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "yusuf@contoso.co.uk", "CallerIPAddress": "81.2.69.60"},
+      {"_repeat": 10, "TimeGenerated": "-20m", "ResourceProvider": "MICROSOFT.KEYVAULT", "Category": "AuditEvent", "OperationName": "SecretGet", "ResultType": "Success", "Resource": "KV-PROD-UKS", "ResourceId": "/SUBSCRIPTIONS/0000/RESOURCEGROUPS/RG-PROD/PROVIDERS/MICROSOFT.KEYVAULT/VAULTS/KV-PROD-UKS", "id_s": "https://kv-prod-uks.vault.azure.net/secrets/db-password-{i}/v1", "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "yusuf@contoso.co.uk", "CallerIPAddress": "185.100.87.10", "clientInfo_s": "PowerShell/7.4 Az.KeyVault/5.0"},
+      {"_repeat": 5, "TimeGenerated": "-10m", "ResourceProvider": "MICROSOFT.KEYVAULT", "Category": "AuditEvent", "OperationName": "SecretGet", "ResultType": "Success", "Resource": "KV-FIN-UKS", "ResourceId": "/SUBSCRIPTIONS/0000/RESOURCEGROUPS/RG-FIN/PROVIDERS/MICROSOFT.KEYVAULT/VAULTS/KV-FIN-UKS", "id_s": "https://kv-fin-uks.vault.azure.net/secrets/fin-key-{i}/v1", "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "yusuf@contoso.co.uk", "CallerIPAddress": "185.100.87.10"},
+      {"TimeGenerated": "-25m", "ResourceProvider": "MICROSOFT.KEYVAULT", "Category": "AuditEvent", "OperationName": "SecretList", "ResultType": "Success", "Resource": "KV-PROD-UKS", "id_s": "https://kv-prod-uks.vault.azure.net/secrets", "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "yusuf@contoso.co.uk", "CallerIPAddress": "185.100.87.10"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"CallerIdentity": "yusuf@contoso.co.uk", "SecretsRead": 15, "BaselineMaxHourly": 2}}
+}

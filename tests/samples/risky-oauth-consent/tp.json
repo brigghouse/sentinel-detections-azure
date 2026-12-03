@@ -1,0 +1,22 @@
+{
+  "description": "A user consents to 'PDF Viewer Pro' for Mail.Read, Files.ReadWrite.All and offline_access. Shape follows a real 'Consent to application' AuditLogs record: the scopes sit inside the ConsentAction.Permissions string.",
+  "tables": {
+    "AuditLogs": [
+      {
+        "TimeGenerated": "-20m", "OperationName": "Consent to application", "Category": "ApplicationManagement", "Result": "success", "CorrelationId": "6f1c1e9a-0000-4000-8000-000000000001",
+        "InitiatedBy": {"user": {"userPrincipalName": "quinn@contoso.co.uk", "ipAddress": "203.0.113.77", "id": "u-quinn"}},
+        "TargetResources": [{
+          "displayName": "PDF Viewer Pro", "id": "sp-0001", "type": "ServicePrincipal",
+          "modifiedProperties": [
+            {"displayName": "ConsentContext.IsAdminConsent", "oldValue": null, "newValue": "\"False\""},
+            {"displayName": "ConsentContext.IsAppOnly", "oldValue": null, "newValue": "\"False\""},
+            {"displayName": "ConsentContext.OnBehalfOfAll", "oldValue": null, "newValue": "\"False\""},
+            {"displayName": "ConsentAction.Permissions", "oldValue": null, "newValue": "\"[] => [[Id: abc, ClientId: sp-0001, PrincipalId: u-quinn, ResourceId: graph, ConsentType: Principal, Scope: Mail.Read Files.ReadWrite.All offline_access User.Read, CreatedDateTime: , LastModifiedDateTime ]]; \""},
+            {"displayName": "TargetId.ServicePrincipalNames", "oldValue": null, "newValue": "\"11111111-2222-3333-4444-555555555555\""}
+          ]
+        }]
+      }
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"ConsentingUser": "quinn@contoso.co.uk", "AppDisplayName": "PDF Viewer Pro", "AlertSeverity": "Medium"}}
+}

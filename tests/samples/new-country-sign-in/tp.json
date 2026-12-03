@@ -1,0 +1,10 @@
+{
+  "description": "User has 6 GB sign-ins over the last fortnight, then signs in successfully from Nigeria.",
+  "tables": {
+    "SigninLogs": [
+      {"_repeat": 6, "TimeGenerated": "-{i}d", "UserPrincipalName": "alice@contoso.co.uk", "IPAddress": "81.2.69.{i}", "ResultType": "0", "Location": "GB", "LocationDetails": {"city": "London", "countryOrRegion": "GB"}},
+      {"TimeGenerated": "-10m", "UserPrincipalName": "alice@contoso.co.uk", "IPAddress": "102.89.1.20", "ResultType": "0", "Location": "NG", "LocationDetails": {"city": "Lagos", "countryOrRegion": "NG"}, "AppDisplayName": "OfficeHome", "AuthenticationRequirement": "singleFactorAuthentication"}
+    ]
+  },
+  "expect": {"rows": 1, "contains": {"UserPrincipalName": "alice@contoso.co.uk", "NewCountry": "NG", "IPAddress": "102.89.1.20"}}
+}
