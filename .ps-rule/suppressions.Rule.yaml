@@ -1,0 +1,29 @@
+# Each suppression is scoped to the resource types it applies to and says why.
+---
+# Synopsis: Sentinel content resources are extension resources of the workspace and have no ARM tags property.
+apiVersion: github.com/microsoft/PSRule/v1
+kind: SuppressionGroup
+metadata:
+  name: SuppressTagsOnSentinelContent
+spec:
+  rule:
+    - Azure.Resource.UseTags
+  if:
+    type: '.'
+    in:
+      - Microsoft.SecurityInsights/alertRules
+      - Microsoft.SecurityInsights/automationRules
+      - Microsoft.SecurityInsights/dataConnectors
+      - Microsoft.SecurityInsights/watchlists
+---
+# Synopsis: Workspace replication doubles ingestion cost; out of scope for a single-region trial (see README Limits).
+apiVersion: github.com/microsoft/PSRule/v1
+kind: SuppressionGroup
+metadata:
+  name: SuppressWorkspaceReplicationForTrial
+spec:
+  rule:
+    - Azure.Log.Replication
+  if:
+    type: '.'
+    equals: Microsoft.OperationalInsights/workspaces

@@ -1,0 +1,1305 @@
+[
+  {
+    "name": "c62384e9-5c32-4ce2-ad24-71d5f579f1ea",
+    "properties": {
+      "displayName": "Azure diagnostic setting deleted",
+      "description": "A diagnostic setting was deleted from an Azure resource or subscription. Removing\ndiagnostic settings stops logs reaching Sentinel, which attackers do before\nnoisy actions and which also happens by mistake during clean-ups. Either way\nthe SOC loses visibility, so every deletion is worth a look.\n\nATT&CK sub-techniques: T1562.008.\n\nSource: detections/azure/diagnostic-setting-deleted.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let window = 1h;\nAzureActivity\n| where TimeGenerated > ago(window)\n| where OperationNameValue =~ \"MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE\"\n| where ActivityStatusValue in~ (\"Success\", \"Succeeded\")\n| extend MonitoredResourceId = extract(@\"(?i)^(.*)/providers/microsoft\\.insights/diagnosticsettings/[^/]+$\", 1, _ResourceId)\n| extend DiagnosticSettingName = extract(@\"(?i)/providers/microsoft\\.insights/diagnosticsettings/([^/]+)$\", 1, _ResourceId)\n| extend MonitoredResourceId = iff(isempty(MonitoredResourceId), strcat(\"/subscriptions/\", SubscriptionId), MonitoredResourceId)\n| summarize arg_max(TimeGenerated, Caller, CallerIpAddress, _ResourceId, MonitoredResourceId, DiagnosticSettingName, ResourceGroup, SubscriptionId)\n    by CorrelationId\n| project\n    TimeGenerated,\n    Caller,\n    CallerIpAddress,\n    DiagnosticSettingName,\n    MonitoredResourceId,\n    ResourceGroup,\n    SubscriptionId,\n    CorrelationId\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "DefenseEvasion"
+      ],
+      "techniques": [
+        "T1562"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "Caller"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "CallerIpAddress"
+            }
+          ]
+        },
+        {
+          "entityType": "AzureResource",
+          "fieldMappings": [
+            {
+              "identifier": "ResourceId",
+              "columnName": "MonitoredResourceId"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "SettingName": "DiagnosticSettingName"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Diagnostic setting {{DiagnosticSettingName}} deleted by {{Caller}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "492afd55-4d1a-478c-b2a3-f66610aa2825",
+    "properties": {
+      "displayName": "Key Vault mass secret retrieval by one identity",
+      "description": "One identity read at least 10 distinct Key Vault secrets in the last hour, and\nthat is more than twice its highest hourly count over the previous 7 days.\nSecret reads are data-plane operations: they are not in AzureActivity, only in\nthe vault's AuditEvent diagnostic log (AzureDiagnostics), which infra/ enables\nfor the vault it deploys. The 7-day baseline keeps applications that read their\nwhole config at start-up from alerting every restart.\n\nATT&CK sub-techniques: T1555.006.\n\nSource: detections/azure/key-vault-mass-secret-access.yaml (version 1.0.0).",
+      "severity": "High",
+      "enabled": true,
+      "query": "let window = 1h;\nlet baselinePeriod = 7d;\nlet minSecrets = 10;\nlet reads = AzureDiagnostics\n    | where TimeGenerated > ago(baselinePeriod)\n    | where ResourceProvider == \"MICROSOFT.KEYVAULT\" and Category == \"AuditEvent\"\n    | where OperationName in (\"SecretGet\", \"SecretList\", \"SecretListVersions\")\n    | where ResultType == \"Success\"\n    | extend CallerIdentity = coalesce(\n        identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s,\n        tostring(identity_claim_appid_g),\n        tostring(identity_claim_oid_g))\n    | extend SecretName = tostring(split(id_s, \"/\")[4]);\nlet baseline = reads\n    | where TimeGenerated <= ago(window)\n    | where OperationName == \"SecretGet\"\n    | summarize HourlySecrets = dcount(SecretName) by CallerIdentity, bin(TimeGenerated, 1h)\n    | summarize BaselineMaxHourly = max(HourlySecrets) by CallerIdentity;\nreads\n| where TimeGenerated > ago(window)\n| summarize\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    SecretsRead = dcountif(SecretName, OperationName == \"SecretGet\"),\n    Operations = count(),\n    SecretNames = make_set_if(SecretName, OperationName == \"SecretGet\", 50),\n    Vaults = make_set(Resource, 10),\n    VaultResourceId = take_any(ResourceId),\n    CallerIPAddress = take_any(CallerIPAddress),\n    CallerIPs = make_set(CallerIPAddress, 10),\n    ClientInfo = make_set(clientInfo_s, 5)\n    by CallerIdentity\n| where SecretsRead >= minSecrets\n| join kind=leftouter baseline on CallerIdentity\n| project-away CallerIdentity1\n| where isnull(BaselineMaxHourly) or SecretsRead > 2 * BaselineMaxHourly\n| extend BaselineMaxHourly = coalesce(BaselineMaxHourly, 0)\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "P7D",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "CredentialAccess"
+      ],
+      "techniques": [
+        "T1555"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "CallerIdentity"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "CallerIPAddress"
+            }
+          ]
+        },
+        {
+          "entityType": "AzureResource",
+          "fieldMappings": [
+            {
+              "identifier": "ResourceId",
+              "columnName": "VaultResourceId"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "SecretsRead": "SecretsRead",
+        "BaselineMaxHourly": "BaselineMaxHourly",
+        "Vaults": "Vaults"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "{{CallerIdentity}} read {{SecretsRead}} Key Vault secrets in an hour"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "cec186ca-8ac5-4c97-9590-090286cb9223",
+    "properties": {
+      "displayName": "NSG rule opened SSH or RDP to the internet",
+      "description": "A network security group change that succeeded allows inbound traffic from any\nsource (*, 0.0.0.0/0, ::/0, Internet or Any) to a port range that includes 22\nor 3389. The rule reads the request body of the write, so it handles single\nports, ranges such as 3000-4000, the plural destinationPortRanges and\nsourceAddressPrefixes fields, and rules created inline in a whole-NSG write as\nwell as through the securityRules child resource.\n\nATT&CK sub-techniques: T1562.007.\n\nSource: detections/azure/nsg-inbound-any-ssh-rdp.yaml (version 1.0.0).",
+      "severity": "High",
+      "enabled": true,
+      "query": "let window = 1h;\nlet anySource = dynamic([\"*\", \"0.0.0.0/0\", \"::/0\", \"Internet\", \"Any\", \"internet\", \"any\"]);\nlet writes = AzureActivity\n    | where TimeGenerated > ago(window)\n    | where OperationNameValue in~ (\n        \"MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE\",\n        \"MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/WRITE\");\nlet succeeded = writes\n    | where ActivityStatusValue in~ (\"Success\", \"Succeeded\")\n    | distinct CorrelationId;\nwrites\n| where CorrelationId in (succeeded)\n| extend Body = parse_json(tostring(Properties_d.requestbody))\n| where isnotempty(Body)\n| extend RuleList = iff(OperationNameValue endswith \"/SECURITYRULES/WRITE\", pack_array(Body), Body.properties.securityRules)\n| mv-expand RuleItem = RuleList\n| extend SecurityRule = RuleItem.properties\n| where tostring(SecurityRule.direction) =~ \"Inbound\" and tostring(SecurityRule.access) =~ \"Allow\"\n| extend Sources = array_concat(\n    pack_array(tostring(SecurityRule.sourceAddressPrefix)),\n    iff(isnull(SecurityRule.sourceAddressPrefixes), dynamic([]), SecurityRule.sourceAddressPrefixes))\n| where array_length(set_intersect(Sources, anySource)) > 0\n| extend PortSpecs = array_concat(\n    pack_array(tostring(SecurityRule.destinationPortRange)),\n    iff(isnull(SecurityRule.destinationPortRanges), dynamic([]), SecurityRule.destinationPortRanges))\n| mv-apply PortSpec = PortSpecs to typeof(string) on (\n    where isnotempty(PortSpec)\n    | extend Lo = toint(iff(PortSpec == \"*\", \"0\", tostring(split(PortSpec, \"-\")[0])))\n    | extend Hi = toint(iff(PortSpec == \"*\", \"65535\", tostring(split(PortSpec, \"-\")[-1])))\n    | where (Lo <= 22 and Hi >= 22) or (Lo <= 3389 and Hi >= 3389)\n    | summarize ExposedPortSpecs = make_set(PortSpec)\n  )\n| where array_length(ExposedPortSpecs) > 0\n| extend RuleName = iff(isnotempty(tostring(RuleItem.name)), tostring(RuleItem.name), tostring(split(_ResourceId, \"/\")[-1]))\n| summarize arg_max(TimeGenerated, Caller, CallerIpAddress, _ResourceId, ResourceGroup, SubscriptionId, OperationNameValue, Sources, ExposedPortSpecs)\n    by CorrelationId, RuleName\n| project\n    TimeGenerated,\n    Caller,\n    CallerIpAddress,\n    RuleName,\n    ExposedPortSpecs,\n    Sources,\n    NsgResourceId = _ResourceId,\n    ResourceGroup,\n    SubscriptionId,\n    OperationNameValue,\n    CorrelationId\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "DefenseEvasion",
+        "InitialAccess"
+      ],
+      "techniques": [
+        "T1133",
+        "T1562"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "Caller"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "CallerIpAddress"
+            }
+          ]
+        },
+        {
+          "entityType": "AzureResource",
+          "fieldMappings": [
+            {
+              "identifier": "ResourceId",
+              "columnName": "NsgResourceId"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "RuleName": "RuleName",
+        "ExposedPorts": "ExposedPortSpecs",
+        "Sources": "Sources"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "NSG rule {{RuleName}} exposes SSH/RDP to the internet"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "7cb57e6a-10ca-4218-a541-7e92cbed6943",
+    "properties": {
+      "displayName": "Azure resource lock removed",
+      "description": "A management lock (CanNotDelete or ReadOnly) was removed from a resource,\nresource group or subscription. Locks protect production and logging resources\nfrom deletion; removing one is often the step before destructive actions. The\napprovedCallers list holds deployment identities that legitimately remove and\nre-add locks during releases; keep it short and review it.\n\nSource: detections/azure/resource-lock-removed.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let window = 1h;\n// Object IDs or UPNs of release pipelines allowed to remove locks. Empty by default.\nlet approvedCallers = dynamic([]);\nAzureActivity\n| where TimeGenerated > ago(window)\n| where OperationNameValue =~ \"MICROSOFT.AUTHORIZATION/LOCKS/DELETE\"\n| where ActivityStatusValue in~ (\"Success\", \"Succeeded\")\n| where not(Caller in~ (approvedCallers))\n| extend LockName = extract(@\"(?i)/providers/microsoft\\.authorization/locks/([^/]+)$\", 1, _ResourceId)\n| extend LockedScope = extract(@\"(?i)^(.*)/providers/microsoft\\.authorization/locks/[^/]+$\", 1, _ResourceId)\n| extend LockedScope = iff(isempty(LockedScope), strcat(\"/subscriptions/\", SubscriptionId), LockedScope)\n| summarize arg_max(TimeGenerated, Caller, CallerIpAddress, LockName, LockedScope, ResourceGroup, SubscriptionId)\n    by CorrelationId\n| project\n    TimeGenerated,\n    Caller,\n    CallerIpAddress,\n    LockName,\n    LockedScope,\n    ResourceGroup,\n    SubscriptionId,\n    CorrelationId\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "Impact",
+        "DefenseEvasion"
+      ],
+      "techniques": [
+        "T1485",
+        "T1562"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "Caller"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "CallerIpAddress"
+            }
+          ]
+        },
+        {
+          "entityType": "AzureResource",
+          "fieldMappings": [
+            {
+              "identifier": "ResourceId",
+              "columnName": "LockedScope"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "LockName": "LockName"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Resource lock {{LockName}} removed by {{Caller}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "81690e29-66c2-4e0b-8d85-497bcd8aa11e",
+    "properties": {
+      "displayName": "DCSync - directory replication requested by a non-DC account",
+      "description": "Event 4662 on a domain controller shows a user account exercising the\nDS-Replication-Get-Changes, Get-Changes-All or Get-Changes-In-Filtered-Set\nextended rights. Domain controllers replicate with their computer accounts\n(names ending in $), so a user account doing it is the signature of DCSync,\nwhich pulls password hashes (including krbtgt) without touching LSASS.\nLegitimate replicators such as the Entra Connect sync account are allowlisted\nby SID on the AllowedReplicationAccounts watchlist, not by name prefix, because\nanyone who can create accounts can name one MSOL_something.\n\nATT&CK sub-techniques: T1003.006.\n\nSource: detections/endpoint/dcsync-replication.yaml (version 1.0.0).",
+      "severity": "High",
+      "enabled": true,
+      "query": "let window = 1h;\nlet replicationRights = dynamic([\n    \"1131f6aa-9c07-11d1-f79f-00c04fc2dcd2\",   // DS-Replication-Get-Changes\n    \"1131f6ad-9c07-11d1-f79f-00c04fc2dcd2\",   // DS-Replication-Get-Changes-All\n    \"89e95b76-444d-4c62-991a-0facbeda640c\"]); // DS-Replication-Get-Changes-In-Filtered-Set\nlet allowedReplicatorSids = toscalar(_GetWatchlist('AllowedReplicationAccounts') | summarize make_set(toupper(tostring(SearchKey))));\nSecurityEvent\n| where TimeGenerated > ago(window)\n| where EventID == 4662\n| where AccessMask == \"0x100\"\n| where Properties has_any (replicationRights)\n| where not(SubjectUserName endswith \"$\")\n| where not(set_has_element(allowedReplicatorSids, toupper(SubjectUserSid)))\n| summarize\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    Events = count()\n    by SubjectUserName, SubjectDomainName, SubjectUserSid, SubjectLogonId, DomainController = Computer\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "CredentialAccess"
+      ],
+      "techniques": [
+        "T1003"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "Name",
+              "columnName": "SubjectUserName"
+            },
+            {
+              "identifier": "NTDomain",
+              "columnName": "SubjectDomainName"
+            },
+            {
+              "identifier": "Sid",
+              "columnName": "SubjectUserSid"
+            }
+          ]
+        },
+        {
+          "entityType": "Host",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "DomainController"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "LogonId": "SubjectLogonId",
+        "Events": "Events"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Possible DCSync by {{SubjectDomainName}}\\{{SubjectUserName}} against {{DomainController}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "3d5bc1dc-0713-4aec-94d6-99e956815879",
+    "properties": {
+      "displayName": "PowerShell launched with an encoded command",
+      "description": "powershell.exe or pwsh.exe started with -EncodedCommand (or any prefix PowerShell\naccepts: -e, -en, -enc, -ec, and so on, written with -, / or a Unicode dash) and\na Base64 payload. The payload is decoded in the query (UTF-16LE, ASCII range) so\nthe analyst sees the real command in the alert. Payloads that contain download\nor in-memory execution keywords are raised to High. Known-good payloads from\nmanagement tools go on the EncodedCommandAllowlist watchlist, keyed by the\nSHA-256 of the Base64 text, so an allowlist entry cannot cover a different\ncommand.\n\nATT&CK sub-techniques: T1059.001, T1027.010.\n\nSource: detections/endpoint/encoded-powershell.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let window = 1h;\nlet allowlistedPayloads = toscalar(_GetWatchlist('EncodedCommandAllowlist') | summarize make_set(tolower(tostring(SearchKey))));\nlet suspiciousKeywords = dynamic([\n    \"DownloadString\", \"DownloadFile\", \"DownloadData\", \"Net.WebClient\", \"Invoke-WebRequest\", \"iwr \",\n    \"Invoke-Expression\", \"IEX\", \"FromBase64String\", \"Reflection.Assembly\", \"VirtualAlloc\",\n    \"-nop\", \"Start-BitsTransfer\", \"AmsiUtils\", \"bypass\"]);\nDeviceProcessEvents\n| where TimeGenerated > ago(window)\n| where FileName in~ (\"powershell.exe\", \"pwsh.exe\", \"powershell_ise.exe\")\n| extend EncodedPayload = extract(@'(?i)(?:^|\\s)[-/\\x{2013}\\x{2014}\\x{2015}]e(?:c|n[a-z]*)?\\s+[\"'']?([A-Za-z0-9+/]{16,}={0,2})', 1, ProcessCommandLine)\n| where isnotempty(EncodedPayload)\n| extend PayloadSha256 = hash_sha256(EncodedPayload)\n| where not(set_has_element(allowlistedPayloads, PayloadSha256))\n| extend DecodedBytes = base64_decode_toarray(EncodedPayload)\n| mv-apply Byte = DecodedBytes to typeof(long) on (\n    where Byte between (9 .. 126)\n    | summarize DecodedChars = make_list(Byte)\n  )\n| extend DecodedCommand = make_string(DecodedChars)\n| extend SuspiciousContent = DecodedCommand has_any (suspiciousKeywords)\n| extend AlertSeverity = iff(SuspiciousContent, \"High\", \"Medium\")\n| project\n    TimeGenerated,\n    DeviceName,\n    AccountDomain,\n    AccountName,\n    FileName,\n    ProcessId,\n    ProcessCommandLine,\n    DecodedCommand,\n    SuspiciousContent,\n    PayloadSha256,\n    InitiatingProcessFileName,\n    InitiatingProcessCommandLine,\n    AlertSeverity\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "Execution",
+        "DefenseEvasion"
+      ],
+      "techniques": [
+        "T1027",
+        "T1059"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Host",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "DeviceName"
+            }
+          ]
+        },
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "Name",
+              "columnName": "AccountName"
+            },
+            {
+              "identifier": "NTDomain",
+              "columnName": "AccountDomain"
+            }
+          ]
+        },
+        {
+          "entityType": "Process",
+          "fieldMappings": [
+            {
+              "identifier": "ProcessId",
+              "columnName": "ProcessId"
+            },
+            {
+              "identifier": "CommandLine",
+              "columnName": "ProcessCommandLine"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "DecodedCommand": "DecodedCommand",
+        "ParentProcess": "InitiatingProcessFileName",
+        "PayloadSha256": "PayloadSha256"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Encoded PowerShell on {{DeviceName}} by {{AccountName}}",
+        "alertSeverityColumnName": "AlertSeverity"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "cd84a6b2-fecb-403e-aae7-491a2ee8696b",
+    "properties": {
+      "displayName": "Possible Kerberoasting - RC4 service tickets for many SPNs",
+      "description": "One account requested RC4-encrypted (0x17) Kerberos service tickets for at\nleast 3 different user-account services within an hour (event 4769 on a domain\ncontroller). Kerberoasting tools ask for RC4 because RC4 tickets crack far\nfaster offline than AES ones. Computer-account services (names ending in $) and\nkrbtgt are excluded because their keys are random and long, and machine\naccounts requesting tickets are excluded as normal background traffic.\n\nATT&CK sub-techniques: T1558.003.\n\nSource: detections/endpoint/kerberoasting-rc4.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let window = 1h;\nlet minDistinctServices = 3;\nSecurityEvent\n| where TimeGenerated > ago(window)\n| where EventID == 4769\n| where Status == \"0x0\"\n| where TicketEncryptionType in (\"0x17\", \"0x18\")\n| where not(ServiceName endswith \"$\") and ServiceName !~ \"krbtgt\"\n| where not(TargetUserName contains \"$@\")\n| extend RequestingAccount = tostring(split(TargetUserName, \"@\")[0])\n| extend ClientIP = trim_start(@\"::ffff:\", IpAddress)\n| summarize\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    Requests = count(),\n    DistinctServices = dcount(ServiceName),\n    Services = make_set(ServiceName, 50),\n    DomainController = take_any(Computer)\n    by RequestingAccount, TargetDomainName, ClientIP\n| where DistinctServices >= minDistinctServices\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "CredentialAccess"
+      ],
+      "techniques": [
+        "T1558"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "Name",
+              "columnName": "RequestingAccount"
+            },
+            {
+              "identifier": "NTDomain",
+              "columnName": "TargetDomainName"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "ClientIP"
+            }
+          ]
+        },
+        {
+          "entityType": "Host",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "DomainController"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "DistinctServices": "DistinctServices",
+        "Services": "Services"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "{{RequestingAccount}} requested RC4 tickets for {{DistinctServices}} services"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "0c8e7c20-5ad7-46d3-b6b1-dd11712380e5",
+    "properties": {
+      "displayName": "LSASS memory access or dump attempt",
+      "description": "Two signals for reading credentials out of LSASS memory, unioned into one rule.\n1) Process command lines used to dump LSASS: comsvcs.dll MiniDump through\nrundll32, ProcDump with -ma against lsass, Out-Minidump, and Mimikatz sekurlsa\nmodules. 2) Defender for Endpoint OpenProcessApiCall events where a process that\nis not on a short list of expected system and security binaries opened\nlsass.exe. Both map to the same output columns so entities work for either.\n\nATT&CK sub-techniques: T1003.001.\n\nSource: detections/endpoint/lsass-credential-dumping.yaml (version 1.0.0).",
+      "severity": "High",
+      "enabled": true,
+      "query": "let window = 1h;\n// Binaries expected to open LSASS. Matched on file name AND a system or\n// Defender folder, so a renamed binary dropped elsewhere is still caught.\nlet expectedLsassOpeners = dynamic([\"MsMpEng.exe\", \"MsSense.exe\", \"SenseNdr.exe\", \"csrss.exe\", \"wininit.exe\",\n    \"services.exe\", \"svchost.exe\", \"lsm.exe\", \"wmiprvse.exe\", \"taskmgr.exe\", \"smss.exe\"]);\nlet commandLineDumps = DeviceProcessEvents\n    | where TimeGenerated > ago(window)\n    | where (FileName =~ \"rundll32.exe\" and ProcessCommandLine has \"comsvcs\" and ProcessCommandLine has_any (\"MiniDump\", \"#24\", \"#+24\"))\n        or (FileName in~ (\"procdump.exe\", \"procdump64.exe\") and ProcessCommandLine has \"lsass\" and ProcessCommandLine matches regex @\"(?i)[-/]m[ap]\\b\")\n        or (ProcessCommandLine has_any (\"Out-Minidump\", \"sekurlsa::\", \"lsadump::\"))\n    | project\n        TimeGenerated,\n        DeviceName,\n        AccountDomain,\n        AccountName,\n        ActorProcess = FileName,\n        ActorProcessId = ProcessId,\n        ActorCommandLine = ProcessCommandLine,\n        ParentProcess = InitiatingProcessFileName,\n        DetectionSource = \"Dump command line\";\nlet lsassHandleOpens = DeviceEvents\n    | where TimeGenerated > ago(window)\n    | where ActionType == \"OpenProcessApiCall\"\n    | where FileName =~ \"lsass.exe\"\n    | where not(InitiatingProcessFileName in~ (expectedLsassOpeners)\n                and (InitiatingProcessFolderPath startswith @\"C:\\Windows\\System32\\\"\n                     or InitiatingProcessFolderPath startswith @\"C:\\ProgramData\\Microsoft\\Windows Defender\\\"\n                     or InitiatingProcessFolderPath startswith @\"C:\\Program Files\\Windows Defender Advanced Threat Protection\\\"))\n    | project\n        TimeGenerated,\n        DeviceName,\n        AccountDomain = InitiatingProcessAccountDomain,\n        AccountName = InitiatingProcessAccountName,\n        ActorProcess = InitiatingProcessFileName,\n        ActorProcessId = InitiatingProcessId,\n        ActorCommandLine = InitiatingProcessCommandLine,\n        ParentProcess = \"\",\n        DetectionSource = \"OpenProcess on lsass.exe\";\nunion commandLineDumps, lsassHandleOpens\n| summarize arg_min(TimeGenerated, *) by DeviceName, ActorProcessId, DetectionSource\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "CredentialAccess"
+      ],
+      "techniques": [
+        "T1003"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Host",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "DeviceName"
+            }
+          ]
+        },
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "Name",
+              "columnName": "AccountName"
+            },
+            {
+              "identifier": "NTDomain",
+              "columnName": "AccountDomain"
+            }
+          ]
+        },
+        {
+          "entityType": "Process",
+          "fieldMappings": [
+            {
+              "identifier": "ProcessId",
+              "columnName": "ActorProcessId"
+            },
+            {
+              "identifier": "CommandLine",
+              "columnName": "ActorCommandLine"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "DetectionSource": "DetectionSource",
+        "ActorProcess": "ActorProcess"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "LSASS credential access on {{DeviceName}} via {{ActorProcess}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "16d48792-7000-4d99-bf28-33fe9d14cc36",
+    "properties": {
+      "displayName": "Windows event log cleared",
+      "description": "The Windows Security log was cleared (event 1102), or a process ran a command\nthat clears event logs: wevtutil cl / clear-log, Clear-EventLog, or the .NET\nEventLogSession.ClearLog call. Attackers clear logs to remove evidence of\nlogons and process creation. The two sources are unioned because 1102 needs the\nSecurity log forwarded, while the command-line signal needs Defender for\nEndpoint; either alone leaves a gap.\n\nATT&CK sub-techniques: T1070.001.\n\nSource: detections/endpoint/security-log-cleared.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let window = 1h;\nlet securityLogCleared = SecurityEvent\n    | where TimeGenerated > ago(window)\n    | where EventID == 1102\n    | project\n        TimeGenerated,\n        HostName = Computer,\n        AccountName = tostring(split(Account, @\"\\\")[-1]),\n        AccountDomain = iff(Account contains @\"\\\", tostring(split(Account, @\"\\\")[0]), \"\"),\n        CommandLine = \"\",\n        Method = \"Security log cleared (event 1102)\";\nlet clearingCommands = DeviceProcessEvents\n    | where TimeGenerated > ago(window)\n    | where (FileName =~ \"wevtutil.exe\" and ProcessCommandLine matches regex @\"(?i)\\s(cl|clear-log)\\s\")\n        or (FileName in~ (\"powershell.exe\", \"pwsh.exe\") and ProcessCommandLine has_any (\"Clear-EventLog\", \"Remove-EventLog\", \"ClearLog(\"))\n    | project\n        TimeGenerated,\n        HostName = DeviceName,\n        AccountName,\n        AccountDomain,\n        CommandLine = ProcessCommandLine,\n        Method = strcat(\"Log clearing command (\", FileName, \")\");\nunion securityLogCleared, clearingCommands\n| summarize arg_min(TimeGenerated, *) by HostName, AccountName, Method, CommandLine\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "DefenseEvasion"
+      ],
+      "techniques": [
+        "T1070"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Host",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "HostName"
+            }
+          ]
+        },
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "Name",
+              "columnName": "AccountName"
+            },
+            {
+              "identifier": "NTDomain",
+              "columnName": "AccountDomain"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "Method": "Method",
+        "CommandLine": "CommandLine"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Event log cleared on {{HostName}} by {{AccountName}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "1fd4cc75-5b17-4638-bc08-3741c97b4193",
+    "properties": {
+      "displayName": "Break-glass account sign-in attempt",
+      "description": "Any sign-in attempt, successful or not, by an account on the BreakGlassAccounts\nwatchlist. Emergency access accounts are excluded from Conditional Access and\nMFA by design, so every use must be explained. The rule runs every 10 minutes\nand filters on ingestion_time() rather than TimeGenerated: SigninLogs can arrive\nlate, and a TimeGenerated filter equal to the run interval would miss\nlate-arriving events. The 1-hour queryPeriod bounds how late an event may be.\n\nATT&CK sub-techniques: T1078.004.\n\nSource: detections/entra-id/break-glass-account-used.yaml (version 1.0.0).",
+      "severity": "High",
+      "enabled": true,
+      "query": "let ingestionWindow = 10m;\nlet breakGlassAccounts = toscalar(_GetWatchlist('BreakGlassAccounts') | summarize make_set(tolower(tostring(SearchKey))));\nSigninLogs\n| where TimeGenerated > ago(1h)\n| where ingestion_time() > ago(ingestionWindow)\n| where set_has_element(breakGlassAccounts, tolower(UserPrincipalName))\n| summarize\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    Attempts = count(),\n    Successes = countif(ResultType == \"0\"),\n    ResultTypes = make_set(ResultType, 10),\n    Apps = make_set(AppDisplayName, 10),\n    UserAgents = make_set(UserAgent, 5),\n    Country = take_any(Location)\n    by UserPrincipalName, IPAddress\n",
+      "queryFrequency": "PT10M",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "InitialAccess",
+        "Persistence"
+      ],
+      "techniques": [
+        "T1078"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "UserPrincipalName"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "IPAddress"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "Attempts": "Attempts",
+        "Successes": "Successes",
+        "ResultTypes": "ResultTypes"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Break-glass account {{UserPrincipalName}} used from {{IPAddress}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "f4ca0e8c-43ff-41e6-9769-05f2d832489a",
+    "properties": {
+      "displayName": "Global Administrator role assigned to a user, group or service principal",
+      "description": "Someone was made a permanent or eligible Global Administrator, either directly\nor through Privileged Identity Management (PIM). The role is matched on its\ntemplate ID 62e90394-69f5-4237-9190-012177145e10 as well as its display name,\nso a renamed display string does not hide it. PIM activations of an existing\neligible assignment are excluded: those are routine admin work and are covered\nby PIM's own approval flow.\n\nATT&CK sub-techniques: T1098.003.\n\nSource: detections/entra-id/global-admin-assigned.yaml (version 1.0.0).",
+      "severity": "High",
+      "enabled": true,
+      "query": "let window = 1h;\nlet globalAdminTemplateId = \"62e90394-69f5-4237-9190-012177145e10\";\nAuditLogs\n| where TimeGenerated > ago(window)\n| where Category == \"RoleManagement\"\n| where OperationName has_any (\"Add member to role\", \"Add eligible member to role\")\n| where OperationName !has \"PIM activation\"\n| where Result =~ \"success\"\n| where tostring(TargetResources) has_any (globalAdminTemplateId, \"Global Administrator\")\n| mv-apply Target = TargetResources on (\n    where tostring(Target.type) in~ (\"User\", \"Group\", \"ServicePrincipal\")\n    | extend TargetName = iff(isnotempty(tostring(Target.userPrincipalName)), tostring(Target.userPrincipalName), tostring(Target.displayName))\n    | project TargetName, TargetType = tostring(Target.type), TargetObjectId = tostring(Target.id)\n    | take 1\n  )\n| extend InitiatorUPN = tostring(InitiatedBy.user.userPrincipalName), InitiatorApp = tostring(InitiatedBy.app.displayName)\n| extend Initiator = iff(isnotempty(InitiatorUPN), InitiatorUPN, InitiatorApp)\n| extend InitiatorIP = tostring(InitiatedBy.user.ipAddress)\n| project\n    TimeGenerated,\n    OperationName,\n    TargetName,\n    TargetType,\n    TargetObjectId,\n    Initiator,\n    InitiatorIP,\n    CorrelationId\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "Persistence",
+        "PrivilegeEscalation"
+      ],
+      "techniques": [
+        "T1098"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "TargetName"
+            }
+          ]
+        },
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "Initiator"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "Operation": "OperationName",
+        "TargetType": "TargetType",
+        "InitiatorIP": "InitiatorIP"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "{{Initiator}} made {{TargetName}} a Global Administrator"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "e07118f7-a8eb-4297-8536-502b99d813e5",
+    "properties": {
+      "displayName": "Impossible travel between two successful Entra ID sign-ins",
+      "description": "Two consecutive successful sign-ins for the same user are at least 500 km apart\nand the implied speed is above 900 km/h, faster than a commercial flight. The\nrule uses the geo-coordinates Entra ID attaches to each sign-in, looks back 24\nhours for the previous sign-in, and alerts only on hops that end in the latest\nhour so the same pair is not reported twice.\n\nATT&CK sub-techniques: T1078.004.\n\nSource: detections/entra-id/impossible-travel.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let detectionWindow = 1h;\nlet lookback = 1d;\nlet minDistanceKm = 500.0;\nlet maxSpeedKmh = 900.0;\nSigninLogs\n| where TimeGenerated > ago(lookback)\n| where ResultType == \"0\"\n| extend\n    Lat = toreal(LocationDetails.geoCoordinates.latitude),\n    Lon = toreal(LocationDetails.geoCoordinates.longitude),\n    Country = tostring(LocationDetails.countryOrRegion),\n    City = tostring(LocationDetails.city)\n| where isnotnull(Lat) and isnotnull(Lon)\n| project TimeGenerated, UserPrincipalName, IPAddress, Lat, Lon, Country, City, AppDisplayName, UserAgent\n| sort by UserPrincipalName asc, TimeGenerated asc\n| extend\n    PrevUser = prev(UserPrincipalName),\n    PrevTime = prev(TimeGenerated),\n    PrevLat = prev(Lat),\n    PrevLon = prev(Lon),\n    PrevIPAddress = prev(IPAddress),\n    PrevCountry = prev(Country),\n    PrevCity = prev(City)\n| where PrevUser == UserPrincipalName\n| where TimeGenerated > ago(detectionWindow)\n| where IPAddress != PrevIPAddress\n| extend DistanceKm = round(geo_distance_2points(PrevLon, PrevLat, Lon, Lat) / 1000.0, 0)\n| extend HoursBetween = max_of(datetime_diff('second', TimeGenerated, PrevTime) / 3600.0, 1.0 / 60.0)\n| extend SpeedKmh = round(DistanceKm / HoursBetween, 0)\n| where DistanceKm >= minDistanceKm and SpeedKmh > maxSpeedKmh\n| project\n    TimeGenerated,\n    UserPrincipalName,\n    IPAddress,\n    Country,\n    City,\n    PrevTime,\n    PrevIPAddress,\n    PrevCountry,\n    PrevCity,\n    DistanceKm,\n    SpeedKmh,\n    AppDisplayName,\n    UserAgent\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "P1D",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "InitialAccess",
+        "DefenseEvasion"
+      ],
+      "techniques": [
+        "T1078"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "UserPrincipalName"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "IPAddress"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "PrevIPAddress"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "DistanceKm": "DistanceKm",
+        "SpeedKmh": "SpeedKmh",
+        "FromCountry": "PrevCountry",
+        "ToCountry": "Country"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Impossible travel for {{UserPrincipalName}}: {{PrevCountry}} to {{Country}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "ef9a5b81-a855-4708-ae73-164485913e3a",
+    "properties": {
+      "displayName": "Successful Entra ID sign-in using legacy authentication",
+      "description": "A sign-in succeeded over a legacy authentication protocol (IMAP, POP3,\nauthenticated SMTP, Exchange ActiveSync basic auth, and similar). Legacy\nprotocols cannot do MFA, so a success means Conditional Access is not blocking\nthem for this user and a password alone was enough. Approved exceptions, such\nas a multifunction printer that sends scan-to-email over SMTP AUTH, go on the\nLegacyAuthExceptions watchlist keyed by UPN.\n\nATT&CK sub-techniques: T1078.004.\n\nSource: detections/entra-id/legacy-auth-sign-in.yaml (version 1.0.0).",
+      "severity": "Low",
+      "enabled": true,
+      "query": "let window = 1d;\n// ClientAppUsed values Microsoft lists as legacy authentication clients.\nlet legacyClients = dynamic([\n    \"Authenticated SMTP\", \"AutoDiscover\", \"Exchange ActiveSync\", \"Exchange Online PowerShell\",\n    \"Exchange Web Services\", \"IMAP4\", \"MAPI Over HTTP\", \"Offline Address Book\", \"Other clients\",\n    \"Outlook Anywhere (RPC over HTTP)\", \"POP3\", \"Reporting Web Services\", \"Universal Outlook\"]);\nlet exceptions = toscalar(_GetWatchlist('LegacyAuthExceptions') | summarize make_set(tolower(tostring(SearchKey))));\nSigninLogs\n| where TimeGenerated > ago(window)\n| where ResultType == \"0\"\n| where ClientAppUsed in (legacyClients)\n| where not(set_has_element(exceptions, tolower(UserPrincipalName)))\n| summarize\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    SignIns = count(),\n    Apps = make_set(AppDisplayName, 10),\n    Countries = make_set(Location, 10)\n    by UserPrincipalName, ClientAppUsed, IPAddress\n",
+      "queryFrequency": "P1D",
+      "queryPeriod": "P1D",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "InitialAccess",
+        "DefenseEvasion"
+      ],
+      "techniques": [
+        "T1078"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "UserPrincipalName"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "IPAddress"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "LegacyProtocol": "ClientAppUsed",
+        "SignIns": "SignIns"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Legacy auth ({{ClientAppUsed}}) sign-in succeeded for {{UserPrincipalName}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "dba1ce50-751a-4afc-8b19-a38a8f5ff041",
+    "properties": {
+      "displayName": "MFA fatigue - repeated MFA denials followed by a successful MFA sign-in",
+      "description": "A user had at least 3 MFA challenges fail with result 500121 (MFA denied or not\nanswered) within an hour and then completed an MFA sign-in after the first\ndenial. That pattern matches push-bombing: an attacker who already holds the\npassword keeps sending prompts until the user approves one to make them stop.\n\nSource: detections/entra-id/mfa-fatigue.yaml (version 1.0.0).",
+      "severity": "High",
+      "enabled": true,
+      "query": "let window = 1h;\nlet minDenials = 3;\nlet denials = SigninLogs\n    | where TimeGenerated > ago(window)\n    | where ResultType == \"500121\"\n    | extend Detail = tostring(Status.additionalDetails)\n    | summarize\n        Denials = count(),\n        FirstDenial = min(TimeGenerated),\n        LastDenial = max(TimeGenerated),\n        DenialIPs = make_set(IPAddress, 20),\n        DenialDetails = make_set(Detail, 5)\n        by UserPrincipalName;\nlet mfaSuccesses = SigninLogs\n    | where TimeGenerated > ago(window)\n    | where ResultType == \"0\"\n    | where AuthenticationRequirement == \"multiFactorAuthentication\"\n    | summarize arg_max(TimeGenerated, IPAddress, AppDisplayName, UserAgent, Location) by UserPrincipalName\n    | project UserPrincipalName, SuccessTime = TimeGenerated, SuccessIP = IPAddress, AppDisplayName, UserAgent, SuccessCountry = Location;\ndenials\n| where Denials >= minDenials\n| join kind=inner mfaSuccesses on UserPrincipalName\n| where SuccessTime > FirstDenial\n| project\n    SuccessTime,\n    UserPrincipalName,\n    Denials,\n    FirstDenial,\n    LastDenial,\n    DenialIPs,\n    DenialDetails,\n    SuccessIP,\n    SuccessCountry,\n    AppDisplayName,\n    UserAgent\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "CredentialAccess"
+      ],
+      "techniques": [
+        "T1621"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "UserPrincipalName"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "SuccessIP"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "MfaDenials": "Denials",
+        "FirstDenial": "FirstDenial",
+        "SuccessCountry": "SuccessCountry"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Possible MFA fatigue: {{UserPrincipalName}} approved MFA after {{Denials}} denials"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "8dd54df5-6c5d-4fa3-b876-f898be4846c4",
+    "properties": {
+      "displayName": "Successful Entra ID sign-in from a country new for the user",
+      "description": "A user signed in successfully from a country that does not appear in their\nsuccessful sign-ins over the previous 14 days. Users with fewer than 5 baseline\nsign-ins are skipped so that new starters do not alert on their first week.\nThis catches stolen credentials or session tokens used from attacker\ninfrastructure abroad, which is the most common Entra ID compromise UK SOCs see.\n\nATT&CK sub-techniques: T1078.004.\n\nSource: detections/entra-id/new-country-sign-in.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let detectionWindow = 1h;\nlet baselineWindow = 14d;\nlet minBaselineSignins = 5;\nlet baseline = SigninLogs\n    | where TimeGenerated between (ago(baselineWindow) .. ago(detectionWindow))\n    | where ResultType == \"0\"\n    | where isnotempty(Location)\n    | summarize KnownCountries = make_set(Location, 200), BaselineSignins = count() by UserPrincipalName;\nSigninLogs\n| where TimeGenerated > ago(detectionWindow)\n| where ResultType == \"0\"\n| where isnotempty(Location)\n| extend City = tostring(LocationDetails.city)\n| summarize arg_min(TimeGenerated, IPAddress, City, AppDisplayName, UserAgent, AuthenticationRequirement)\n    by UserPrincipalName, Location\n| join kind=inner baseline on UserPrincipalName\n| where BaselineSignins >= minBaselineSignins\n| where not(set_has_element(KnownCountries, Location))\n| project\n    TimeGenerated,\n    UserPrincipalName,\n    NewCountry = Location,\n    City,\n    IPAddress,\n    AppDisplayName,\n    UserAgent,\n    AuthenticationRequirement,\n    KnownCountries,\n    BaselineSignins\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "P14D",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "InitialAccess",
+        "DefenseEvasion"
+      ],
+      "techniques": [
+        "T1078"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "UserPrincipalName"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "IPAddress"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "NewCountry": "NewCountry",
+        "KnownCountries": "KnownCountries",
+        "AuthRequirement": "AuthenticationRequirement"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "{{UserPrincipalName}} signed in from new country {{NewCountry}}"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "830e26ea-99c9-445f-81e5-d99099845532",
+    "properties": {
+      "displayName": "Entra ID password spray from a single IP address",
+      "description": "One IP address failed to sign in as at least 10 different users within an hour,\nwith no more than 5 failures per user on average. That is the shape of a password\nspray: one or two common passwords tried across many accounts to stay under smart\nlockout. If any user then signs in successfully from the same IP, the alert is\nraised to High because a sprayed password probably worked.\n\nATT&CK sub-techniques: T1110.003.\n\nSource: detections/entra-id/password-spray.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "// 50126 invalid username or password, 50053 smart lockout, 50055 expired password\n// (50055 means the guessed password was right but has expired).\nlet lookback = 1h;\nlet minDistinctUsers = 10;\nlet maxAvgAttemptsPerUser = 5;\nlet failureCodes = dynamic([\"50126\", \"50053\", \"50055\"]);\nlet failures = SigninLogs\n    | where TimeGenerated > ago(lookback)\n    | where ResultType in (failureCodes)\n    | summarize\n        FailedAttempts = count(),\n        DistinctUsers = dcount(UserPrincipalName),\n        TargetedUsers = make_set(UserPrincipalName, 100),\n        FirstSeen = min(TimeGenerated),\n        LastSeen = max(TimeGenerated),\n        Apps = make_set(AppDisplayName, 10),\n        UserAgents = make_set(UserAgent, 10),\n        Country = take_any(Location)\n        by IPAddress\n    | where DistinctUsers >= minDistinctUsers\n    | where FailedAttempts <= DistinctUsers * maxAvgAttemptsPerUser;\nlet successes = SigninLogs\n    | where TimeGenerated > ago(lookback)\n    | where ResultType == \"0\"\n    | summarize SuccessfulUsers = make_set(UserPrincipalName, 50) by IPAddress;\nfailures\n| join kind=leftouter successes on IPAddress\n| project-away IPAddress1\n| extend SuccessfulUsers = iff(isnull(SuccessfulUsers), dynamic([]), SuccessfulUsers)\n| extend SprayedUserSucceeded = array_length(set_intersect(SuccessfulUsers, TargetedUsers)) > 0\n| extend AlertSeverity = iff(SprayedUserSucceeded, \"High\", \"Medium\")\n| project\n    FirstSeen,\n    LastSeen,\n    IPAddress,\n    Country,\n    FailedAttempts,\n    DistinctUsers,\n    TargetedUsers,\n    SuccessfulUsers,\n    SprayedUserSucceeded,\n    Apps,\n    UserAgents,\n    AlertSeverity\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "CredentialAccess"
+      ],
+      "techniques": [
+        "T1110"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "IPAddress"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "FailedAttempts": "FailedAttempts",
+        "DistinctUsers": "DistinctUsers",
+        "SprayedUserSucceeded": "SprayedUserSucceeded"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Password spray from {{IPAddress}} against {{DistinctUsers}} users",
+        "alertSeverityColumnName": "AlertSeverity"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "13c2c9d2-a15f-404e-bc96-4eb1dfde0745",
+    "properties": {
+      "displayName": "OAuth consent granted to an application for high-risk permissions",
+      "description": "A user or admin consented to an application that asked for permissions often\nabused in illicit consent grant attacks: reading or sending mail, reading all\nfiles, or changing directory roles and app credentials. The consented scopes are\nparsed out of the ConsentAction.Permissions property of the AuditLogs record and\ncompared with a list of risky scopes. Admin consent is raised to High because it\ncovers every user in the tenant.\n\nATT&CK sub-techniques: T1098.003.\n\nSource: detections/entra-id/risky-oauth-consent.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let window = 1h;\nlet riskyScopes = dynamic([\n    \"Mail.Read\", \"Mail.ReadWrite\", \"Mail.Send\", \"MailboxSettings.ReadWrite\",\n    \"Files.Read.All\", \"Files.ReadWrite.All\", \"Sites.Read.All\", \"Sites.ReadWrite.All\",\n    \"Notes.Read.All\", \"Contacts.Read\", \"Chat.Read\", \"EWS.AccessAsUser.All\", \"full_access_as_user\",\n    \"Directory.ReadWrite.All\", \"Application.ReadWrite.All\", \"AppRoleAssignment.ReadWrite.All\",\n    \"RoleManagement.ReadWrite.Directory\", \"User.ReadWrite.All\"]);\nAuditLogs\n| where TimeGenerated > ago(window)\n| where OperationName == \"Consent to application\"\n| where Result =~ \"success\"\n| extend AppDisplayName = tostring(TargetResources[0].displayName), ServicePrincipalId = tostring(TargetResources[0].id)\n| mv-apply Prop = TargetResources[0].modifiedProperties on (\n    summarize Props = make_bag(bag_pack(tostring(Prop.displayName), trim(@'\"', tostring(Prop.newValue))))\n  )\n| extend Permissions = tostring(Props[\"ConsentAction.Permissions\"])\n| extend IsAdminConsent = tostring(Props[\"ConsentContext.IsAdminConsent\"]) =~ \"True\"\n| extend GrantedScopes = split(strcat_array(extract_all(@\"Scope:\\s*([^,\\]]+)\", Permissions), \" \"), \" \")\n| extend RiskyScopesGranted = set_intersect(GrantedScopes, riskyScopes)\n| where array_length(RiskyScopesGranted) > 0\n| extend ConsentingUser = tostring(InitiatedBy.user.userPrincipalName), ConsentingUserIP = tostring(InitiatedBy.user.ipAddress)\n| extend AlertSeverity = iff(IsAdminConsent, \"High\", \"Medium\")\n| project\n    TimeGenerated,\n    ConsentingUser,\n    ConsentingUserIP,\n    AppDisplayName,\n    ServicePrincipalId,\n    IsAdminConsent,\n    RiskyScopesGranted,\n    GrantedScopes,\n    CorrelationId,\n    AlertSeverity\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "CredentialAccess",
+        "Persistence"
+      ],
+      "techniques": [
+        "T1098",
+        "T1528"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "ConsentingUser"
+            }
+          ]
+        },
+        {
+          "entityType": "CloudApplication",
+          "fieldMappings": [
+            {
+              "identifier": "Name",
+              "columnName": "AppDisplayName"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "ConsentingUserIP"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "RiskyScopes": "RiskyScopesGranted",
+        "IsAdminConsent": "IsAdminConsent",
+        "ServicePrincipalId": "ServicePrincipalId"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "{{ConsentingUser}} consented to {{AppDisplayName}} with high-risk permissions",
+        "alertSeverityColumnName": "AlertSeverity"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  },
+  {
+    "name": "f8400e7b-068a-41c9-b0be-21b329796c36",
+    "properties": {
+      "displayName": "Entra ID sign-in from a Tor exit node or anonymising IP",
+      "description": "A sign-in came from an IP address on the TorExitNodes watchlist, or Entra ID\nProtection tagged it with the anonymizedIPAddress risk event. Successful\nsign-ins are raised to High. The watchlist is filled from the Tor Project's\nbulk exit list (see the runbook); the risk-event check still works when the\nwatchlist is stale or empty, but needs Entra ID P2.\n\nATT&CK sub-techniques: T1078.004, T1090.003.\n\nSource: detections/entra-id/tor-anonymous-ip-sign-in.yaml (version 1.0.0).",
+      "severity": "Medium",
+      "enabled": true,
+      "query": "let window = 1h;\nlet torExitNodes = toscalar(_GetWatchlist('TorExitNodes') | summarize make_set(tostring(SearchKey)));\nSigninLogs\n| where TimeGenerated > ago(window)\n| extend IsTorExitNode = set_has_element(torExitNodes, IPAddress)\n| extend AnonymizedIpRisk = RiskEventTypes_V2 has \"anonymizedIPAddress\"\n| where IsTorExitNode or AnonymizedIpRisk\n| summarize\n    FirstSeen = min(TimeGenerated),\n    LastSeen = max(TimeGenerated),\n    Attempts = count(),\n    Successes = countif(ResultType == \"0\"),\n    ResultTypes = make_set(ResultType, 10),\n    Apps = make_set(AppDisplayName, 10),\n    IsTorExitNode = max(toint(IsTorExitNode)),\n    AnonymizedIpRisk = max(toint(AnonymizedIpRisk))\n    by UserPrincipalName, IPAddress\n| extend Source = case(IsTorExitNode == 1 and AnonymizedIpRisk == 1, \"Tor watchlist + Entra ID Protection\",\n                       IsTorExitNode == 1, \"Tor watchlist\",\n                       \"Entra ID Protection anonymizedIPAddress\")\n| extend AlertSeverity = iff(Successes > 0, \"High\", \"Medium\")\n| project-away IsTorExitNode, AnonymizedIpRisk\n",
+      "queryFrequency": "PT1H",
+      "queryPeriod": "PT1H",
+      "triggerOperator": "GreaterThan",
+      "triggerThreshold": 0,
+      "suppressionEnabled": false,
+      "suppressionDuration": "PT5H",
+      "tactics": [
+        "InitialAccess",
+        "CommandAndControl"
+      ],
+      "techniques": [
+        "T1078",
+        "T1090"
+      ],
+      "entityMappings": [
+        {
+          "entityType": "Account",
+          "fieldMappings": [
+            {
+              "identifier": "FullName",
+              "columnName": "UserPrincipalName"
+            }
+          ]
+        },
+        {
+          "entityType": "IP",
+          "fieldMappings": [
+            {
+              "identifier": "Address",
+              "columnName": "IPAddress"
+            }
+          ]
+        }
+      ],
+      "templateVersion": "1.0.0",
+      "incidentConfiguration": {
+        "createIncident": true,
+        "groupingConfiguration": {
+          "enabled": true,
+          "reopenClosedIncident": false,
+          "lookbackDuration": "PT5H",
+          "matchingMethod": "AllEntities",
+          "groupByEntities": [],
+          "groupByAlertDetails": [],
+          "groupByCustomDetails": []
+        }
+      },
+      "customDetails": {
+        "Attempts": "Attempts",
+        "Successes": "Successes",
+        "MatchSource": "Source"
+      },
+      "alertDetailsOverride": {
+        "alertDisplayNameFormat": "Sign-in for {{UserPrincipalName}} from anonymising IP {{IPAddress}}",
+        "alertSeverityColumnName": "AlertSeverity"
+      },
+      "eventGroupingSettings": {
+        "aggregationKind": "AlertPerResult"
+      }
+    }
+  }
+]

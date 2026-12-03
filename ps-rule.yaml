@@ -1,0 +1,34 @@
+# PSRule for Azure configuration.
+# CI expands each .bicepparam file into the resources it would deploy and runs
+# the PSRule.Rules.Azure rules against them. Nothing is deployed.
+# https://azure.github.io/PSRule.Rules.Azure/
+
+binding:
+  preferTargetInfo: true
+  targetType:
+    - resourceType
+    - type
+
+include:
+  module:
+    - PSRule.Rules.Azure
+
+input:
+  ignoreRepositoryCommon: true
+  pathIgnore:
+    # Expand from parameter files only; the .bicep files they reference are
+    # pulled in automatically.
+    - '**'
+    - '!infra/**/*.bicepparam'
+    - '!playbooks/**/*.bicepparam'
+
+configuration:
+  AZURE_BICEP_FILE_EXPANSION: true
+  AZURE_BICEP_PARAMS_FILE_EXPANSION: true
+  AZURE_BICEP_FILE_EXPANSION_TIMEOUT: 60
+  AZURE_BICEP_CHECK_TOOL: false
+  AZURE_DEPLOYMENT_NONSENSITIVE_PARAMETER_NAMES: []
+
+output:
+  culture:
+    - en-GB
