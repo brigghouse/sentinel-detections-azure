@@ -1,11 +1,98 @@
 {
-  "description": "Near misses: an app (identified by appid, no UPN) reads 20 secrets every start-up and did so 2 days ago too, so it is within its baseline; a user gets 12 'Forbidden' results; a user reads 9 secrets (under the floor).",
+  "description": "Near misses: an app (identified by appid, no UPN) reads 20 secrets every start-up and did so 2 days ago too, so it is within its baseline; a user gets 12 'Forbidden' results; a user reads 9 secrets (under the floor). Also: a rotation job writing 12 secrets (SecretSet, not a read); 12 SecretGet policy-evaluation records (Category AzurePolicyEvaluationDetails, not AuditEvent); 12 reads from 2 hours ago (outside the detection hour).",
   "tables": {
     "AzureDiagnostics": [
-      {"_repeat": 20, "TimeGenerated": "-2d", "ResourceProvider": "MICROSOFT.KEYVAULT", "Category": "AuditEvent", "OperationName": "SecretGet", "ResultType": "Success", "Resource": "KV-APP", "ResourceId": "/x/KV-APP", "id_s": "https://kv-app.vault.azure.net/secrets/cfg-{i}/v1", "identity_claim_appid_g": "6a3c2f10-1111-4c4c-9a9a-123456789abc", "CallerIPAddress": "10.0.0.4"},
-      {"_repeat": 20, "TimeGenerated": "-15m", "ResourceProvider": "MICROSOFT.KEYVAULT", "Category": "AuditEvent", "OperationName": "SecretGet", "ResultType": "Success", "Resource": "KV-APP", "ResourceId": "/x/KV-APP", "id_s": "https://kv-app.vault.azure.net/secrets/cfg-{i}/v1", "identity_claim_appid_g": "6a3c2f10-1111-4c4c-9a9a-123456789abc", "CallerIPAddress": "10.0.0.4"},
-      {"_repeat": 12, "TimeGenerated": "-15m", "ResourceProvider": "MICROSOFT.KEYVAULT", "Category": "AuditEvent", "OperationName": "SecretGet", "ResultType": "Forbidden", "Resource": "KV-PROD-UKS", "ResourceId": "/x/KV-PROD-UKS", "id_s": "https://kv-prod-uks.vault.azure.net/secrets/s-{i}/v1", "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "zara@contoso.co.uk", "CallerIPAddress": "81.2.69.61"},
-      {"_repeat": 9, "TimeGenerated": "-15m", "ResourceProvider": "MICROSOFT.KEYVAULT", "Category": "AuditEvent", "OperationName": "SecretGet", "ResultType": "Success", "Resource": "KV-PROD-UKS", "ResourceId": "/x/KV-PROD-UKS", "id_s": "https://kv-prod-uks.vault.azure.net/secrets/t-{i}/v1", "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "adam@contoso.co.uk", "CallerIPAddress": "81.2.69.62"}
+      {
+        "_repeat": 20,
+        "TimeGenerated": "-2d",
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AuditEvent",
+        "OperationName": "SecretGet",
+        "ResultType": "Success",
+        "Resource": "KV-APP",
+        "ResourceId": "/x/KV-APP",
+        "id_s": "https://kv-app.vault.azure.net/secrets/cfg-{i}/v1",
+        "identity_claim_appid_g": "6a3c2f10-1111-4c4c-9a9a-123456789abc",
+        "CallerIPAddress": "10.0.0.4"
+      },
+      {
+        "_repeat": 20,
+        "TimeGenerated": "-15m",
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AuditEvent",
+        "OperationName": "SecretGet",
+        "ResultType": "Success",
+        "Resource": "KV-APP",
+        "ResourceId": "/x/KV-APP",
+        "id_s": "https://kv-app.vault.azure.net/secrets/cfg-{i}/v1",
+        "identity_claim_appid_g": "6a3c2f10-1111-4c4c-9a9a-123456789abc",
+        "CallerIPAddress": "10.0.0.4"
+      },
+      {
+        "_repeat": 12,
+        "TimeGenerated": "-15m",
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AuditEvent",
+        "OperationName": "SecretGet",
+        "ResultType": "Forbidden",
+        "Resource": "KV-PROD-UKS",
+        "ResourceId": "/x/KV-PROD-UKS",
+        "id_s": "https://kv-prod-uks.vault.azure.net/secrets/s-{i}/v1",
+        "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "zara@contoso.co.uk",
+        "CallerIPAddress": "81.2.69.61"
+      },
+      {
+        "_repeat": 9,
+        "TimeGenerated": "-15m",
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AuditEvent",
+        "OperationName": "SecretGet",
+        "ResultType": "Success",
+        "Resource": "KV-PROD-UKS",
+        "ResourceId": "/x/KV-PROD-UKS",
+        "id_s": "https://kv-prod-uks.vault.azure.net/secrets/t-{i}/v1",
+        "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "adam@contoso.co.uk",
+        "CallerIPAddress": "81.2.69.62"
+      },
+      {
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AuditEvent",
+        "OperationName": "SecretSet",
+        "ResultType": "Success",
+        "Resource": "KV-X",
+        "ResourceId": "/x/KV-X",
+        "CallerIPAddress": "81.2.69.63",
+        "_repeat": 12,
+        "TimeGenerated": "-10m",
+        "id_s": "https://kv-x.vault.azure.net/secrets/rot-{i}/v2",
+        "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "rotator@contoso.co.uk"
+      },
+      {
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AzurePolicyEvaluationDetails",
+        "OperationName": "SecretGet",
+        "ResultType": "Success",
+        "Resource": "KV-X",
+        "ResourceId": "/x/KV-X",
+        "CallerIPAddress": "81.2.69.63",
+        "_repeat": 12,
+        "TimeGenerated": "-10m",
+        "id_s": "https://kv-x.vault.azure.net/secrets/pol-{i}/v1",
+        "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "policy@contoso.co.uk"
+      },
+      {
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AuditEvent",
+        "OperationName": "SecretGet",
+        "ResultType": "Success",
+        "Resource": "KV-X",
+        "ResourceId": "/x/KV-X",
+        "CallerIPAddress": "81.2.69.63",
+        "_repeat": 12,
+        "TimeGenerated": "-2h",
+        "id_s": "https://kv-x.vault.azure.net/secrets/early-{i}/v1",
+        "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "early@contoso.co.uk"
+      }
     ]
   }
 }

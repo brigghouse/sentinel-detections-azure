@@ -1,28 +1,125 @@
 {
-  "description": "Near misses: consent to an app for only User.Read and openid (sign-in only); a failed consent for Mail.Read; Mail.ReadBasic is not Mail.Read (exact scope match, not substring).",
+  "description": "Near misses: consent to an app for only User.Read and openid (sign-in only); a failed consent for Mail.Read; Mail.ReadBasic is not Mail.Read (exact scope match, not substring). Also: a Mail.Read consent 3 hours ago (outside the window); an \"Add delegated permission grant\" record (a different operation logged alongside consents) carrying a Mail.Read permissions string.",
   "tables": {
     "AuditLogs": [
       {
-        "TimeGenerated": "-20m", "OperationName": "Consent to application", "Result": "success",
-        "InitiatedBy": {"user": {"userPrincipalName": "rita@contoso.co.uk", "ipAddress": "81.2.69.30"}},
-        "TargetResources": [{"displayName": "Zoom", "id": "sp-0002", "modifiedProperties": [
-          {"displayName": "ConsentContext.IsAdminConsent", "newValue": "\"False\""},
-          {"displayName": "ConsentAction.Permissions", "newValue": "\"[] => [[Id: def, ConsentType: Principal, Scope: User.Read openid profile email, CreatedDateTime: ]]; \""}
-        ]}]
+        "TimeGenerated": "-20m",
+        "OperationName": "Consent to application",
+        "Result": "success",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "rita@contoso.co.uk",
+            "ipAddress": "81.2.69.30"
+          }
+        },
+        "TargetResources": [
+          {
+            "displayName": "Zoom",
+            "id": "sp-0002",
+            "modifiedProperties": [
+              {
+                "displayName": "ConsentContext.IsAdminConsent",
+                "newValue": "\"False\""
+              },
+              {
+                "displayName": "ConsentAction.Permissions",
+                "newValue": "\"[] => [[Id: def, ConsentType: Principal, Scope: User.Read openid profile email, CreatedDateTime: ]]; \""
+              }
+            ]
+          }
+        ]
       },
       {
-        "TimeGenerated": "-15m", "OperationName": "Consent to application", "Result": "failure",
-        "InitiatedBy": {"user": {"userPrincipalName": "sam@contoso.co.uk", "ipAddress": "81.2.69.31"}},
-        "TargetResources": [{"displayName": "Mail Helper", "id": "sp-0003", "modifiedProperties": [
-          {"displayName": "ConsentAction.Permissions", "newValue": "\"[] => [[Id: ghi, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]; \""}
-        ]}]
+        "TimeGenerated": "-15m",
+        "OperationName": "Consent to application",
+        "Result": "failure",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "sam@contoso.co.uk",
+            "ipAddress": "81.2.69.31"
+          }
+        },
+        "TargetResources": [
+          {
+            "displayName": "Mail Helper",
+            "id": "sp-0003",
+            "modifiedProperties": [
+              {
+                "displayName": "ConsentAction.Permissions",
+                "newValue": "\"[] => [[Id: ghi, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]; \""
+              }
+            ]
+          }
+        ]
       },
       {
-        "TimeGenerated": "-10m", "OperationName": "Consent to application", "Result": "success",
-        "InitiatedBy": {"user": {"userPrincipalName": "tom@contoso.co.uk", "ipAddress": "81.2.69.32"}},
-        "TargetResources": [{"displayName": "Calendar Sync", "id": "sp-0004", "modifiedProperties": [
-          {"displayName": "ConsentAction.Permissions", "newValue": "\"[] => [[Id: jkl, ConsentType: Principal, Scope: Mail.ReadBasic Calendars.Read, CreatedDateTime: ]]; \""}
-        ]}]
+        "TimeGenerated": "-10m",
+        "OperationName": "Consent to application",
+        "Result": "success",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "tom@contoso.co.uk",
+            "ipAddress": "81.2.69.32"
+          }
+        },
+        "TargetResources": [
+          {
+            "displayName": "Calendar Sync",
+            "id": "sp-0004",
+            "modifiedProperties": [
+              {
+                "displayName": "ConsentAction.Permissions",
+                "newValue": "\"[] => [[Id: jkl, ConsentType: Principal, Scope: Mail.ReadBasic Calendars.Read, CreatedDateTime: ]]; \""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "TimeGenerated": "-3h",
+        "OperationName": "Consent to application",
+        "Result": "success",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "old@contoso.co.uk",
+            "ipAddress": "81.2.69.33"
+          }
+        },
+        "TargetResources": [
+          {
+            "displayName": "Old App",
+            "id": "sp-old",
+            "modifiedProperties": [
+              {
+                "displayName": "ConsentAction.Permissions",
+                "newValue": "\"[] => [[Id: x, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]; \""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "TimeGenerated": "-10m",
+        "OperationName": "Add delegated permission grant",
+        "Result": "success",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "uma@contoso.co.uk",
+            "ipAddress": "81.2.69.34"
+          }
+        },
+        "TargetResources": [
+          {
+            "displayName": "Microsoft Graph",
+            "id": "sp-graph",
+            "modifiedProperties": [
+              {
+                "displayName": "ConsentAction.Permissions",
+                "newValue": "\"[] => [[Id: x, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]; \""
+              }
+            ]
+          }
+        ]
       }
     ]
   }

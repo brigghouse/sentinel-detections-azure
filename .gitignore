@@ -16,3 +16,4 @@ build/
 # Local deployment parameters (may hold tenant-specific IDs)
 *.local.bicepparam
 .env
+tests/behaviour/filter-coverage-results.json

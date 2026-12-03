@@ -28,7 +28,6 @@ query: |
   let globalAdminTemplateId = "62e90394-69f5-4237-9190-012177145e10";
   AuditLogs
   | where TimeGenerated > ago(window)
-  | where Category == "RoleManagement"
   | where OperationName has_any ("Add member to role", "Add eligible member to role")
   | where OperationName !has "PIM activation"
   | where Result =~ "success"

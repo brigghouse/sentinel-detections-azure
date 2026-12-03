@@ -1,14 +1,51 @@
 {
-  "description": "Near misses: a normal admin whose UPN shares a prefix with the break-glass account; a sign-in by a break-glass account that has been removed from the watchlist.",
+  "description": "Near misses: a normal admin whose UPN shares a prefix with the break-glass account; a sign-in by a break-glass account that has been removed from the watchlist. Also: a break-glass sign-in with TimeGenerated 3 hours ago that arrives now (later than the 1h queryPeriod Sentinel would give the rule).",
   "tables": {
     "Watchlist": [
-      {"TimeGenerated": "-7d", "LastUpdatedTimeUTC": "-7d", "WatchlistAlias": "BreakGlassAccounts", "SearchKey": "bg-admin1@contoso.onmicrosoft.com", "_DTItemId": "bg-1", "_DTItemStatus": "Create"},
-      {"TimeGenerated": "-7d", "LastUpdatedTimeUTC": "-7d", "WatchlistAlias": "BreakGlassAccounts", "SearchKey": "bg-old@contoso.onmicrosoft.com", "_DTItemId": "bg-2", "_DTItemStatus": "Create"},
-      {"TimeGenerated": "-2d", "LastUpdatedTimeUTC": "-2d", "WatchlistAlias": "BreakGlassAccounts", "SearchKey": "bg-old@contoso.onmicrosoft.com", "_DTItemId": "bg-2", "_DTItemStatus": "Delete"}
+      {
+        "TimeGenerated": "-7d",
+        "LastUpdatedTimeUTC": "-7d",
+        "WatchlistAlias": "BreakGlassAccounts",
+        "SearchKey": "bg-admin1@contoso.onmicrosoft.com",
+        "_DTItemId": "bg-1",
+        "_DTItemStatus": "Create"
+      },
+      {
+        "TimeGenerated": "-7d",
+        "LastUpdatedTimeUTC": "-7d",
+        "WatchlistAlias": "BreakGlassAccounts",
+        "SearchKey": "bg-old@contoso.onmicrosoft.com",
+        "_DTItemId": "bg-2",
+        "_DTItemStatus": "Create"
+      },
+      {
+        "TimeGenerated": "-2d",
+        "LastUpdatedTimeUTC": "-2d",
+        "WatchlistAlias": "BreakGlassAccounts",
+        "SearchKey": "bg-old@contoso.onmicrosoft.com",
+        "_DTItemId": "bg-2",
+        "_DTItemStatus": "Delete"
+      }
     ],
     "SigninLogs": [
-      {"TimeGenerated": "-5m", "UserPrincipalName": "bg-admin1.helper@contoso.onmicrosoft.com", "IPAddress": "81.2.69.40", "ResultType": "0"},
-      {"TimeGenerated": "-5m", "UserPrincipalName": "bg-old@contoso.onmicrosoft.com", "IPAddress": "81.2.69.41", "ResultType": "0"}
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "bg-admin1.helper@contoso.onmicrosoft.com",
+        "IPAddress": "81.2.69.40",
+        "ResultType": "0"
+      },
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "bg-old@contoso.onmicrosoft.com",
+        "IPAddress": "81.2.69.41",
+        "ResultType": "0"
+      },
+      {
+        "TimeGenerated": "-3h",
+        "UserPrincipalName": "bg-admin1@contoso.onmicrosoft.com",
+        "IPAddress": "81.2.69.42",
+        "ResultType": "0"
+      }
     ]
   }
 }

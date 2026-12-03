@@ -1,0 +1,41 @@
+{
+  "description": "A user who read 30 secrets 10 days ago (outside the 7-day baseline) reads 12 now. Old activity beyond the baseline period must not suppress the alert.",
+  "tables": {
+    "AzureDiagnostics": [
+      {
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AuditEvent",
+        "OperationName": "SecretGet",
+        "ResultType": "Success",
+        "Resource": "KV-X",
+        "ResourceId": "/x/KV-X",
+        "CallerIPAddress": "81.2.69.63",
+        "_repeat": 30,
+        "TimeGenerated": "-10d",
+        "id_s": "https://kv-x.vault.azure.net/secrets/s-{i}/v1",
+        "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "olga@contoso.co.uk"
+      },
+      {
+        "ResourceProvider": "MICROSOFT.KEYVAULT",
+        "Category": "AuditEvent",
+        "OperationName": "SecretGet",
+        "ResultType": "Success",
+        "Resource": "KV-X",
+        "ResourceId": "/x/KV-X",
+        "CallerIPAddress": "81.2.69.63",
+        "_repeat": 12,
+        "TimeGenerated": "-15m",
+        "id_s": "https://kv-x.vault.azure.net/secrets/s-{i}/v1",
+        "identity_claim_http_schemas_xmlsoap_org_ws_2005_05_identity_claims_upn_s": "olga@contoso.co.uk"
+      }
+    ]
+  },
+  "expect": {
+    "rows": 1,
+    "contains": {
+      "CallerIdentity": "olga@contoso.co.uk",
+      "SecretsRead": 12,
+      "BaselineMaxHourly": 0
+    }
+  }
+}

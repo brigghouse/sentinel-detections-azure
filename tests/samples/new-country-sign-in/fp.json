@@ -1,13 +1,58 @@
 {
-  "description": "Near misses: bob signs in from France, which is already in his baseline; a new starter (2 baseline sign-ins) signs in from Spain; a failed sign-in from a new country is not a successful one.",
+  "description": "Near misses: bob signs in from France, which is already in his baseline; a new starter (2 baseline sign-ins) signs in from Spain; a failed sign-in from a new country is not a successful one. Also: a successful sign-in for bob with an empty Location (Entra could not geolocate the IP).",
   "tables": {
     "SigninLogs": [
-      {"_repeat": 6, "TimeGenerated": "-{i}d", "UserPrincipalName": "bob@contoso.co.uk", "IPAddress": "81.2.69.{i}", "ResultType": "0", "Location": "GB"},
-      {"TimeGenerated": "-9d", "UserPrincipalName": "bob@contoso.co.uk", "IPAddress": "90.1.1.1", "ResultType": "0", "Location": "FR"},
-      {"TimeGenerated": "-5m", "UserPrincipalName": "bob@contoso.co.uk", "IPAddress": "90.1.1.2", "ResultType": "0", "Location": "FR"},
-      {"_repeat": 2, "TimeGenerated": "-{i}d", "UserPrincipalName": "newstarter@contoso.co.uk", "IPAddress": "81.2.70.{i}", "ResultType": "0", "Location": "GB"},
-      {"TimeGenerated": "-5m", "UserPrincipalName": "newstarter@contoso.co.uk", "IPAddress": "88.1.1.1", "ResultType": "0", "Location": "ES"},
-      {"TimeGenerated": "-5m", "UserPrincipalName": "bob@contoso.co.uk", "IPAddress": "102.89.1.20", "ResultType": "50126", "Location": "NG"}
+      {
+        "_repeat": 6,
+        "TimeGenerated": "-{i}d",
+        "UserPrincipalName": "bob@contoso.co.uk",
+        "IPAddress": "81.2.69.{i}",
+        "ResultType": "0",
+        "Location": "GB"
+      },
+      {
+        "TimeGenerated": "-9d",
+        "UserPrincipalName": "bob@contoso.co.uk",
+        "IPAddress": "90.1.1.1",
+        "ResultType": "0",
+        "Location": "FR"
+      },
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "bob@contoso.co.uk",
+        "IPAddress": "90.1.1.2",
+        "ResultType": "0",
+        "Location": "FR"
+      },
+      {
+        "_repeat": 2,
+        "TimeGenerated": "-{i}d",
+        "UserPrincipalName": "newstarter@contoso.co.uk",
+        "IPAddress": "81.2.70.{i}",
+        "ResultType": "0",
+        "Location": "GB"
+      },
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "newstarter@contoso.co.uk",
+        "IPAddress": "88.1.1.1",
+        "ResultType": "0",
+        "Location": "ES"
+      },
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "bob@contoso.co.uk",
+        "IPAddress": "102.89.1.20",
+        "ResultType": "50126",
+        "Location": "NG"
+      },
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "bob@contoso.co.uk",
+        "IPAddress": "100.64.1.1",
+        "ResultType": "0",
+        "Location": ""
+      }
     ]
   }
 }

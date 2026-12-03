@@ -1,12 +1,84 @@
 {
-  "description": "Near misses: ivan denies 5 prompts and never approves (attack failed - a separate, lower-severity signal); judy's MFA success happened before her denials; ken has only 2 denials before a success (a fumbled phone).",
+  "description": "Near misses: ivan denies 5 prompts and never approves (attack failed - a separate, lower-severity signal); judy's MFA success happened before her denials; ken has only 2 denials before a success (a fumbled phone). Also: lou had 4 denials 2 hours ago (outside the window) and an MFA success now; max had 4 denials then a FAILED MFA sign-in; ned had 4 denials then a single-factor success from a trusted location (no MFA prompt approved).",
   "tables": {
     "SigninLogs": [
-      {"_repeat": 5, "TimeGenerated": "-2{i}m", "UserPrincipalName": "ivan@contoso.co.uk", "IPAddress": "185.220.101.5", "ResultType": "500121"},
-      {"TimeGenerated": "-50m", "UserPrincipalName": "judy@contoso.co.uk", "IPAddress": "81.2.69.10", "ResultType": "0", "AuthenticationRequirement": "multiFactorAuthentication"},
-      {"_repeat": 4, "TimeGenerated": "-1{i}m", "UserPrincipalName": "judy@contoso.co.uk", "IPAddress": "185.220.101.6", "ResultType": "500121"},
-      {"_repeat": 2, "TimeGenerated": "-3{i}m", "UserPrincipalName": "ken@contoso.co.uk", "IPAddress": "81.2.69.11", "ResultType": "500121"},
-      {"TimeGenerated": "-20m", "UserPrincipalName": "ken@contoso.co.uk", "IPAddress": "81.2.69.11", "ResultType": "0", "AuthenticationRequirement": "multiFactorAuthentication"}
+      {
+        "_repeat": 5,
+        "TimeGenerated": "-2{i}m",
+        "UserPrincipalName": "ivan@contoso.co.uk",
+        "IPAddress": "185.220.101.5",
+        "ResultType": "500121"
+      },
+      {
+        "TimeGenerated": "-50m",
+        "UserPrincipalName": "judy@contoso.co.uk",
+        "IPAddress": "81.2.69.10",
+        "ResultType": "0",
+        "AuthenticationRequirement": "multiFactorAuthentication"
+      },
+      {
+        "_repeat": 4,
+        "TimeGenerated": "-1{i}m",
+        "UserPrincipalName": "judy@contoso.co.uk",
+        "IPAddress": "185.220.101.6",
+        "ResultType": "500121"
+      },
+      {
+        "_repeat": 2,
+        "TimeGenerated": "-3{i}m",
+        "UserPrincipalName": "ken@contoso.co.uk",
+        "IPAddress": "81.2.69.11",
+        "ResultType": "500121"
+      },
+      {
+        "TimeGenerated": "-20m",
+        "UserPrincipalName": "ken@contoso.co.uk",
+        "IPAddress": "81.2.69.11",
+        "ResultType": "0",
+        "AuthenticationRequirement": "multiFactorAuthentication"
+      },
+      {
+        "_repeat": 4,
+        "TimeGenerated": "-2h",
+        "UserPrincipalName": "lou@contoso.co.uk",
+        "IPAddress": "185.220.101.7",
+        "ResultType": "500121"
+      },
+      {
+        "TimeGenerated": "-10m",
+        "UserPrincipalName": "lou@contoso.co.uk",
+        "IPAddress": "81.2.69.12",
+        "ResultType": "0",
+        "AuthenticationRequirement": "multiFactorAuthentication"
+      },
+      {
+        "_repeat": 4,
+        "TimeGenerated": "-4{i}m",
+        "UserPrincipalName": "max@contoso.co.uk",
+        "IPAddress": "185.220.101.8",
+        "ResultType": "500121"
+      },
+      {
+        "TimeGenerated": "-10m",
+        "UserPrincipalName": "max@contoso.co.uk",
+        "IPAddress": "185.220.101.8",
+        "ResultType": "50126",
+        "AuthenticationRequirement": "multiFactorAuthentication"
+      },
+      {
+        "_repeat": 4,
+        "TimeGenerated": "-4{i}m",
+        "UserPrincipalName": "ned@contoso.co.uk",
+        "IPAddress": "185.220.101.9",
+        "ResultType": "500121"
+      },
+      {
+        "TimeGenerated": "-10m",
+        "UserPrincipalName": "ned@contoso.co.uk",
+        "IPAddress": "81.2.69.13",
+        "ResultType": "0",
+        "AuthenticationRequirement": "singleFactorAuthentication"
+      }
     ]
   }
 }

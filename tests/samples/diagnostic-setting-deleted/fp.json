@@ -1,9 +1,34 @@
 {
-  "description": "Near misses: a diagnostic setting created/updated (WRITE); a delete that failed with AuthorizationFailed.",
+  "description": "Near misses: a diagnostic setting created/updated (WRITE); a delete that failed with AuthorizationFailed. Also: a successful delete 3 hours ago (outside the 1h window).",
   "tables": {
     "AzureActivity": [
-      {"TimeGenerated": "-12m", "OperationNameValue": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE", "ActivityStatusValue": "Success", "CorrelationId": "w1", "Caller": "carl@contoso.co.uk", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sec/providers/microsoft.keyvault/vaults/kv-soc/providers/microsoft.insights/diagnosticsettings/send-to-sentinel"},
-      {"TimeGenerated": "-10m", "OperationNameValue": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE", "ActivityStatusValue": "Failure", "ActivitySubstatusValue": "Forbidden", "CorrelationId": "d1", "Caller": "eve@contoso.co.uk", "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sec/providers/microsoft.keyvault/vaults/kv-soc/providers/microsoft.insights/diagnosticsettings/send-to-sentinel"}
+      {
+        "TimeGenerated": "-12m",
+        "OperationNameValue": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/WRITE",
+        "ActivityStatusValue": "Success",
+        "CorrelationId": "w1",
+        "Caller": "carl@contoso.co.uk",
+        "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sec/providers/microsoft.keyvault/vaults/kv-soc/providers/microsoft.insights/diagnosticsettings/send-to-sentinel"
+      },
+      {
+        "TimeGenerated": "-10m",
+        "OperationNameValue": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+        "ActivityStatusValue": "Failure",
+        "ActivitySubstatusValue": "Forbidden",
+        "CorrelationId": "d1",
+        "Caller": "eve@contoso.co.uk",
+        "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sec/providers/microsoft.keyvault/vaults/kv-soc/providers/microsoft.insights/diagnosticsettings/send-to-sentinel"
+      },
+      {
+        "TimeGenerated": "-3h",
+        "OperationNameValue": "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE",
+        "ActivityStatusValue": "Success",
+        "CorrelationId": "old1",
+        "Caller": "carl@contoso.co.uk",
+        "CallerIpAddress": "203.0.113.20",
+        "SubscriptionId": "0000",
+        "_ResourceId": "/subscriptions/0000/resourcegroups/rg-sec/providers/microsoft.keyvault/vaults/kv-old/providers/microsoft.insights/diagnosticsettings/old"
+      }
     ]
   }
 }

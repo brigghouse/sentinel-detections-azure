@@ -1,0 +1,30 @@
+{
+  "description": "A spray with no successful sign-in in the last hour. A sprayed user signed in from the same IP 3 hours ago, which is outside the window, so severity must stay Medium.",
+  "tables": {
+    "SigninLogs": [
+      {
+        "_repeat": 11,
+        "TimeGenerated": "-30m",
+        "UserPrincipalName": "user{i}@contoso.co.uk",
+        "IPAddress": "203.0.113.51",
+        "ResultType": "50126",
+        "Location": "NL"
+      },
+      {
+        "TimeGenerated": "-3h",
+        "UserPrincipalName": "user3@contoso.co.uk",
+        "IPAddress": "203.0.113.51",
+        "ResultType": "0",
+        "Location": "NL"
+      }
+    ]
+  },
+  "expect": {
+    "rows": 1,
+    "contains": {
+      "IPAddress": "203.0.113.51",
+      "AlertSeverity": "Medium",
+      "SprayedUserSucceeded": false
+    }
+  }
+}

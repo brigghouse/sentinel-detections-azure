@@ -127,7 +127,7 @@ jobs:
   behaviour-tests:
     name: Behaviour tests on the Kusto emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       kusto:
         # Azure Data Explorer emulator ("Kustainer"), pinned by digest.
@@ -151,12 +151,18 @@ jobs:
         env:
           KUSTO_URL: http://localhost:8080
         run: python tests/behaviour/run_behaviour_tests.py
+      - name: Filter coverage - remove each where clause, a test must notice
+        env:
+          KUSTO_URL: http://localhost:8080
+        run: python tests/behaviour/filter_coverage.py --strict
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: behaviour-test-results
-          path: tests/behaviour/results.json
+          path: |
+            tests/behaviour/results.json
+            tests/behaviour/filter-coverage-results.json
           if-no-files-found: warn
 
   secrets:

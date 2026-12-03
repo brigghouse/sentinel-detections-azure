@@ -1,10 +1,119 @@
 {
-  "description": "Near misses: a brute force against one user (40 failures, one account) is not a spray; 12 users each mistyping from their own IP is normal; a real spray pattern that ended 2 hours ago is outside the 1h window.",
+  "description": "Near misses: a brute force against one user (40 failures, one account) is not a spray; 12 users each mistyping from their own IP is normal; a real spray pattern that ended 2 hours ago is outside the 1h window. Also: 12 users from one office IP blocked by Conditional Access (53003, an unmanaged-device policy), which is not a password failure. Also: one IP failing 8 times for each of 10 accounts (80 failures, 8 per user). That is brute force or a broken app, not a low-and-slow spray, and is excluded by the attempts-per-user ratio.",
   "tables": {
     "SigninLogs": [
-      {"_repeat": 40, "TimeGenerated": "-30m", "UserPrincipalName": "ceo@contoso.co.uk", "IPAddress": "198.51.100.7", "ResultType": "50126", "Location": "GB"},
-      {"_repeat": 12, "TimeGenerated": "-15m", "UserPrincipalName": "staff{i}@contoso.co.uk", "IPAddress": "192.0.2.{i}", "ResultType": "50126", "Location": "GB"},
-      {"_repeat": 12, "TimeGenerated": "-2h", "UserPrincipalName": "old{i}@contoso.co.uk", "IPAddress": "203.0.113.99", "ResultType": "50126", "Location": "RU"}
+      {
+        "_repeat": 40,
+        "TimeGenerated": "-30m",
+        "UserPrincipalName": "ceo@contoso.co.uk",
+        "IPAddress": "198.51.100.7",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 12,
+        "TimeGenerated": "-15m",
+        "UserPrincipalName": "staff{i}@contoso.co.uk",
+        "IPAddress": "192.0.2.{i}",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 12,
+        "TimeGenerated": "-2h",
+        "UserPrincipalName": "old{i}@contoso.co.uk",
+        "IPAddress": "203.0.113.99",
+        "ResultType": "50126",
+        "Location": "RU"
+      },
+      {
+        "_repeat": 12,
+        "TimeGenerated": "-20m",
+        "UserPrincipalName": "office{i}@contoso.co.uk",
+        "IPAddress": "81.2.69.200",
+        "ResultType": "53003",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc1@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc2@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc3@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc4@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc5@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc6@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc7@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc8@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc9@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 8,
+        "TimeGenerated": "-25m",
+        "UserPrincipalName": "svc10@contoso.co.uk",
+        "IPAddress": "198.51.100.60",
+        "ResultType": "50126",
+        "Location": "GB"
+      }
     ]
   }
 }

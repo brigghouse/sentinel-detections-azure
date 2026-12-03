@@ -1,0 +1,37 @@
+{
+  "description": "An attacker failed to sign in as pia from Nigeria 3 days ago, then succeeds now. Failed attempts must not put Nigeria into her baseline of known countries.",
+  "tables": {
+    "SigninLogs": [
+      {
+        "_repeat": 6,
+        "TimeGenerated": "-{i}d",
+        "UserPrincipalName": "pia@contoso.co.uk",
+        "IPAddress": "81.2.69.8{i}",
+        "ResultType": "0",
+        "Location": "GB"
+      },
+      {
+        "_repeat": 3,
+        "TimeGenerated": "-3d",
+        "UserPrincipalName": "pia@contoso.co.uk",
+        "IPAddress": "102.89.1.30",
+        "ResultType": "50126",
+        "Location": "NG"
+      },
+      {
+        "TimeGenerated": "-10m",
+        "UserPrincipalName": "pia@contoso.co.uk",
+        "IPAddress": "102.89.1.31",
+        "ResultType": "0",
+        "Location": "NG"
+      }
+    ]
+  },
+  "expect": {
+    "rows": 1,
+    "contains": {
+      "UserPrincipalName": "pia@contoso.co.uk",
+      "NewCountry": "NG"
+    }
+  }
+}

@@ -1,14 +1,150 @@
 {
-  "description": "Near misses: London to Manchester in 30 minutes (260 km, under the distance floor); London to New York 9 hours apart (plausible flight); London then Sydney for a different user (prev() must not pair across users); a failed sign-in from Sydney.",
+  "description": "Near misses: London to Manchester in 30 minutes (260 km, under the distance floor); London to New York 9 hours apart (plausible flight); London then Sydney for a different user (prev() must not pair across users); a failed sign-in from Sydney. Also: a London to Sydney hop that ended 2 hours ago (outside the detection hour); London and Sydney 30 minutes apart from the SAME IP (a geolocation database disagreement, not travel).",
   "tables": {
     "SigninLogs": [
-      {"TimeGenerated": "-40m", "UserPrincipalName": "dave@contoso.co.uk", "IPAddress": "81.2.69.161", "ResultType": "0", "LocationDetails": {"countryOrRegion": "GB", "geoCoordinates": {"latitude": 51.5072, "longitude": -0.1276}}},
-      {"TimeGenerated": "-10m", "UserPrincipalName": "dave@contoso.co.uk", "IPAddress": "86.1.1.1", "ResultType": "0", "LocationDetails": {"countryOrRegion": "GB", "geoCoordinates": {"latitude": 53.4808, "longitude": -2.2426}}},
-      {"TimeGenerated": "-9h", "UserPrincipalName": "erin@contoso.co.uk", "IPAddress": "81.2.69.162", "ResultType": "0", "LocationDetails": {"countryOrRegion": "GB", "geoCoordinates": {"latitude": 51.5072, "longitude": -0.1276}}},
-      {"TimeGenerated": "-10m", "UserPrincipalName": "erin@contoso.co.uk", "IPAddress": "3.1.1.1", "ResultType": "0", "LocationDetails": {"countryOrRegion": "US", "geoCoordinates": {"latitude": 40.7128, "longitude": -74.006}}},
-      {"TimeGenerated": "-30m", "UserPrincipalName": "frank@contoso.co.uk", "IPAddress": "81.2.69.163", "ResultType": "0", "LocationDetails": {"countryOrRegion": "GB", "geoCoordinates": {"latitude": 51.5072, "longitude": -0.1276}}},
-      {"TimeGenerated": "-20m", "UserPrincipalName": "grace@contoso.co.uk", "IPAddress": "1.120.0.11", "ResultType": "0", "LocationDetails": {"countryOrRegion": "AU", "geoCoordinates": {"latitude": -33.8688, "longitude": 151.2093}}},
-      {"TimeGenerated": "-5m", "UserPrincipalName": "frank@contoso.co.uk", "IPAddress": "1.120.0.12", "ResultType": "50126", "LocationDetails": {"countryOrRegion": "AU", "geoCoordinates": {"latitude": -33.8688, "longitude": 151.2093}}}
+      {
+        "TimeGenerated": "-40m",
+        "UserPrincipalName": "dave@contoso.co.uk",
+        "IPAddress": "81.2.69.161",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "GB",
+          "geoCoordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-10m",
+        "UserPrincipalName": "dave@contoso.co.uk",
+        "IPAddress": "86.1.1.1",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "GB",
+          "geoCoordinates": {
+            "latitude": 53.4808,
+            "longitude": -2.2426
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-9h",
+        "UserPrincipalName": "erin@contoso.co.uk",
+        "IPAddress": "81.2.69.162",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "GB",
+          "geoCoordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-10m",
+        "UserPrincipalName": "erin@contoso.co.uk",
+        "IPAddress": "3.1.1.1",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "US",
+          "geoCoordinates": {
+            "latitude": 40.7128,
+            "longitude": -74.006
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-30m",
+        "UserPrincipalName": "frank@contoso.co.uk",
+        "IPAddress": "81.2.69.163",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "GB",
+          "geoCoordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-20m",
+        "UserPrincipalName": "grace@contoso.co.uk",
+        "IPAddress": "1.120.0.11",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "AU",
+          "geoCoordinates": {
+            "latitude": -33.8688,
+            "longitude": 151.2093
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "frank@contoso.co.uk",
+        "IPAddress": "1.120.0.12",
+        "ResultType": "50126",
+        "LocationDetails": {
+          "countryOrRegion": "AU",
+          "geoCoordinates": {
+            "latitude": -33.8688,
+            "longitude": 151.2093
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-5h",
+        "UserPrincipalName": "hal@contoso.co.uk",
+        "IPAddress": "81.2.69.170",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "GB",
+          "geoCoordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-2h",
+        "UserPrincipalName": "hal@contoso.co.uk",
+        "IPAddress": "1.120.0.20",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "AU",
+          "geoCoordinates": {
+            "latitude": -33.8688,
+            "longitude": 151.2093
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-35m",
+        "UserPrincipalName": "ida@contoso.co.uk",
+        "IPAddress": "45.10.10.10",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "GB",
+          "geoCoordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "ida@contoso.co.uk",
+        "IPAddress": "45.10.10.10",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "AU",
+          "geoCoordinates": {
+            "latitude": -33.8688,
+            "longitude": 151.2093
+          }
+        }
+      }
     ]
   }
 }

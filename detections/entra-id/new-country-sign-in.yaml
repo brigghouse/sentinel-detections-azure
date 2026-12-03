@@ -29,7 +29,6 @@ query: |
   let baseline = SigninLogs
       | where TimeGenerated between (ago(baselineWindow) .. ago(detectionWindow))
       | where ResultType == "0"
-      | where isnotempty(Location)
       | summarize KnownCountries = make_set(Location, 200), BaselineSignins = count() by UserPrincipalName;
   SigninLogs
   | where TimeGenerated > ago(detectionWindow)

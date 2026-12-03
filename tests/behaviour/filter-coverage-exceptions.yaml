@@ -1,0 +1,39 @@
+# `where` clauses whose removal no test can detect, and why that is accepted.
+# filter_coverage.py --strict fails on any uncovered clause not listed here.
+
+- rule: resource-lock-removed
+  clause: approvedCallers
+  reason: >-
+    Tuning hook. The list is empty by default, so removing the filter changes nothing until someone adds
+    a caller.
+
+- rule: break-glass-account-used
+  clause: ingestion_time()
+  reason: >-
+    The emulator stamps every sample row with the time of the test run, so ingestion delay cannot be
+    simulated.
+
+- rule: impossible-travel
+  clause: ago(lookback)
+  reason: >-
+    Bounds the scan only. No two points on Earth are more than about 20,000 km apart, so a previous
+    sign-in older than the 24-hour lookback implies under 840 km/h, below the 900 km/h threshold.
+    Removing it cannot add an alert.
+
+- rule: mfa-fatigue
+  clause: ago(window)
+  reason: >-
+    The second instance (on successes) only bounds the scan. Successes older than the window are always
+    before the first denial and are removed by SuccessTime > FirstDenial.
+
+- rule: new-country-sign-in
+  clause: ago(detectionWindow)
+  reason: >-
+    Bounds the scan only. Without it, older sign-ins are also in the baseline, so their country is
+    always known and they cannot alert.
+
+- rule: nsg-inbound-any-ssh-rdp
+  clause: OperationNameValue in~
+  reason: >-
+    Second guard that also bounds the scan. The RuleList expression only extracts rules from the two NSG
+    write body shapes, so other operations (for example the DELETE in fp.json) already yield no rule.

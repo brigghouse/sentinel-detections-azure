@@ -1,0 +1,48 @@
+{
+  "description": "London, then a sign-in with no geo-coordinates, then Sydney 45 minutes after London. The sign-in without coordinates must not break the London-Sydney pair.",
+  "tables": {
+    "SigninLogs": [
+      {
+        "TimeGenerated": "-50m",
+        "UserPrincipalName": "jon@contoso.co.uk",
+        "IPAddress": "81.2.69.171",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "GB",
+          "geoCoordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          }
+        }
+      },
+      {
+        "TimeGenerated": "-30m",
+        "UserPrincipalName": "jon@contoso.co.uk",
+        "IPAddress": "10.1.1.1",
+        "ResultType": "0",
+        "LocationDetails": {}
+      },
+      {
+        "TimeGenerated": "-5m",
+        "UserPrincipalName": "jon@contoso.co.uk",
+        "IPAddress": "1.120.0.21",
+        "ResultType": "0",
+        "LocationDetails": {
+          "countryOrRegion": "AU",
+          "geoCoordinates": {
+            "latitude": -33.8688,
+            "longitude": 151.2093
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "rows": 1,
+    "contains": {
+      "UserPrincipalName": "jon@contoso.co.uk",
+      "PrevCountry": "GB",
+      "Country": "AU"
+    }
+  }
+}

@@ -1,13 +1,49 @@
 {
-  "description": "Near misses: wevtutil querying events (qe) and exporting a log (epl); event 1100 (logging service shut down); Get-EventLog in PowerShell.",
+  "description": "Near misses: wevtutil querying events (qe) and exporting a log (epl); event 1100 (logging service shut down); Get-EventLog in PowerShell. Also: event 1102 and a wevtutil cl, both 2 hours ago (outside the window).",
   "tables": {
     "SecurityEvent": [
-      {"TimeGenerated": "-30m", "EventID": 1100, "Computer": "srv-01", "Account": "CONTOSO\\svc"}
+      {
+        "TimeGenerated": "-30m",
+        "EventID": 1100,
+        "Computer": "srv-01",
+        "Account": "CONTOSO\\svc"
+      },
+      {
+        "TimeGenerated": "-2h",
+        "EventID": 1102,
+        "Computer": "srv-old",
+        "Account": "CONTOSO\\old"
+      }
     ],
     "DeviceProcessEvents": [
-      {"TimeGenerated": "-20m", "DeviceName": "ws-01", "AccountName": "a", "FileName": "wevtutil.exe", "ProcessCommandLine": "wevtutil.exe qe Security /c:5 /f:text"},
-      {"TimeGenerated": "-19m", "DeviceName": "ws-01", "AccountName": "a", "FileName": "wevtutil.exe", "ProcessCommandLine": "wevtutil.exe epl Security C:\\backup\\sec.evtx"},
-      {"TimeGenerated": "-18m", "DeviceName": "ws-01", "AccountName": "a", "FileName": "powershell.exe", "ProcessCommandLine": "powershell.exe Get-EventLog -LogName Security -Newest 10"}
+      {
+        "TimeGenerated": "-20m",
+        "DeviceName": "ws-01",
+        "AccountName": "a",
+        "FileName": "wevtutil.exe",
+        "ProcessCommandLine": "wevtutil.exe qe Security /c:5 /f:text"
+      },
+      {
+        "TimeGenerated": "-19m",
+        "DeviceName": "ws-01",
+        "AccountName": "a",
+        "FileName": "wevtutil.exe",
+        "ProcessCommandLine": "wevtutil.exe epl Security C:\\backup\\sec.evtx"
+      },
+      {
+        "TimeGenerated": "-18m",
+        "DeviceName": "ws-01",
+        "AccountName": "a",
+        "FileName": "powershell.exe",
+        "ProcessCommandLine": "powershell.exe Get-EventLog -LogName Security -Newest 10"
+      },
+      {
+        "TimeGenerated": "-2h",
+        "DeviceName": "ws-old",
+        "AccountName": "old",
+        "FileName": "wevtutil.exe",
+        "ProcessCommandLine": "wevtutil.exe cl Security"
+      }
     ]
   }
 }

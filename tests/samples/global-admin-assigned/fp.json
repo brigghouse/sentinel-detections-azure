@@ -1,26 +1,128 @@
 {
-  "description": "Near misses: a user activates an existing eligible Global Administrator assignment through PIM (routine); a user is made Helpdesk Administrator; a failed GA assignment.",
+  "description": "Near misses: a user activates an existing eligible Global Administrator assignment through PIM (routine); a user is made Helpdesk Administrator; a failed GA assignment. Also: a Global Administrator assignment 3 hours ago (outside the window); removal of a user from Global Administrator.",
   "tables": {
     "AuditLogs": [
       {
-        "TimeGenerated": "-30m", "OperationName": "Add member to role completed (PIM activation)", "Category": "RoleManagement", "Result": "success",
-        "InitiatedBy": {"user": {"userPrincipalName": "admin.una@contoso.co.uk"}},
-        "TargetResources": [{"type": "Role", "displayName": "Global Administrator", "id": "62e90394-69f5-4237-9190-012177145e10"}, {"type": "User", "userPrincipalName": "admin.una@contoso.co.uk"}]
+        "TimeGenerated": "-30m",
+        "OperationName": "Add member to role completed (PIM activation)",
+        "Category": "RoleManagement",
+        "Result": "success",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "admin.una@contoso.co.uk"
+          }
+        },
+        "TargetResources": [
+          {
+            "type": "Role",
+            "displayName": "Global Administrator",
+            "id": "62e90394-69f5-4237-9190-012177145e10"
+          },
+          {
+            "type": "User",
+            "userPrincipalName": "admin.una@contoso.co.uk"
+          }
+        ]
       },
       {
-        "TimeGenerated": "-20m", "OperationName": "Add member to role", "Category": "RoleManagement", "Result": "success",
-        "InitiatedBy": {"user": {"userPrincipalName": "it.admin@contoso.co.uk"}},
-        "TargetResources": [{"type": "User", "userPrincipalName": "victor@contoso.co.uk", "modifiedProperties": [
-          {"displayName": "Role.TemplateId", "newValue": "\"729827e3-9c14-49f7-bb1b-9608f156bbb8\""},
-          {"displayName": "Role.DisplayName", "newValue": "\"Helpdesk Administrator\""}
-        ]}]
+        "TimeGenerated": "-20m",
+        "OperationName": "Add member to role",
+        "Category": "RoleManagement",
+        "Result": "success",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "it.admin@contoso.co.uk"
+          }
+        },
+        "TargetResources": [
+          {
+            "type": "User",
+            "userPrincipalName": "victor@contoso.co.uk",
+            "modifiedProperties": [
+              {
+                "displayName": "Role.TemplateId",
+                "newValue": "\"729827e3-9c14-49f7-bb1b-9608f156bbb8\""
+              },
+              {
+                "displayName": "Role.DisplayName",
+                "newValue": "\"Helpdesk Administrator\""
+              }
+            ]
+          }
+        ]
       },
       {
-        "TimeGenerated": "-10m", "OperationName": "Add member to role", "Category": "RoleManagement", "Result": "failure",
-        "InitiatedBy": {"user": {"userPrincipalName": "intern@contoso.co.uk"}},
-        "TargetResources": [{"type": "User", "userPrincipalName": "intern@contoso.co.uk", "modifiedProperties": [
-          {"displayName": "Role.DisplayName", "newValue": "\"Global Administrator\""}
-        ]}]
+        "TimeGenerated": "-10m",
+        "OperationName": "Add member to role",
+        "Category": "RoleManagement",
+        "Result": "failure",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "intern@contoso.co.uk"
+          }
+        },
+        "TargetResources": [
+          {
+            "type": "User",
+            "userPrincipalName": "intern@contoso.co.uk",
+            "modifiedProperties": [
+              {
+                "displayName": "Role.DisplayName",
+                "newValue": "\"Global Administrator\""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "TimeGenerated": "-3h",
+        "OperationName": "Add member to role",
+        "Category": "RoleManagement",
+        "Result": "success",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "it.admin@contoso.co.uk"
+          }
+        },
+        "TargetResources": [
+          {
+            "type": "User",
+            "userPrincipalName": "old.ga@contoso.co.uk",
+            "modifiedProperties": [
+              {
+                "displayName": "Role.DisplayName",
+                "newValue": "\"Global Administrator\""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "TimeGenerated": "-10m",
+        "OperationName": "Remove member from role",
+        "Category": "RoleManagement",
+        "Result": "success",
+        "InitiatedBy": {
+          "user": {
+            "userPrincipalName": "it.admin@contoso.co.uk"
+          }
+        },
+        "TargetResources": [
+          {
+            "type": "User",
+            "userPrincipalName": "leaver@contoso.co.uk",
+            "modifiedProperties": [
+              {
+                "displayName": "Role.TemplateId",
+                "oldValue": "\"62e90394-69f5-4237-9190-012177145e10\""
+              },
+              {
+                "displayName": "Role.DisplayName",
+                "oldValue": "\"Global Administrator\""
+              }
+            ]
+          }
+        ]
       }
     ]
   }

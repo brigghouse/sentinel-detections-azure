@@ -38,7 +38,6 @@ query: |
   writes
   | where CorrelationId in (succeeded)
   | extend Body = parse_json(tostring(Properties_d.requestbody))
-  | where isnotempty(Body)
   | extend RuleList = iff(OperationNameValue endswith "/SECURITYRULES/WRITE", pack_array(Body), Body.properties.securityRules)
   | mv-expand RuleItem = RuleList
   | extend SecurityRule = RuleItem.properties
