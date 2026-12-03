@@ -56,6 +56,7 @@ internal static class Program
                 {
                     var (errors, warnings, columns) = ValidateQuery(query, rel, 0, globals, null);
                     results.Add((rel, $"workbook item {id}", errors, warnings, columns));
+                    Console.WriteLine($"{(errors == 0 ? "PASS" : "FAIL")} {rel} item '{id}' ({columns} output columns, {warnings} warnings)");
                     if (errors > 0) failed++;
                 }
             }

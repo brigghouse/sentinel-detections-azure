@@ -1,0 +1,160 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "name": "header",
+      "content": {
+        "json": "## SOC overview\nIncident volume, severity and tactic mix, the noisiest analytics rules, and time to acknowledge. `SecurityIncident` stores a new row every time an incident changes, so each query first takes the latest row per incident (or, for acknowledgement time, the first change)."
+      }
+    },
+    {
+      "type": 9,
+      "name": "parameters",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "6f6a1c3e-2b1d-4c55-9d43-0d1f0a7d9b11",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 604800000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                },
+                {
+                  "durationMs": 7776000000
+                }
+              ],
+              "allowCustom": true
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      }
+    },
+    {
+      "type": 3,
+      "name": "incidents-by-severity",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Incidents by severity",
+        "query": "SecurityIncident\n| summarize arg_max(TimeGenerated, *) by IncidentNumber\n| summarize Incidents = count() by Severity\n| extend Order = case(Severity == \"High\", 1, Severity == \"Medium\", 2, Severity == \"Low\", 3, 4)\n| order by Order asc\n| project Severity, Incidents",
+        "size": 0,
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "piechart"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "open-incidents-by-status",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Incidents by status and severity",
+        "query": "SecurityIncident\n| summarize arg_max(TimeGenerated, *) by IncidentNumber\n| summarize Incidents = count() by Status, Severity\n| order by Status asc, Severity asc",
+        "size": 0,
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "incidents-by-tactic",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Incidents by MITRE ATT&CK tactic",
+        "query": "SecurityIncident\n| summarize arg_max(TimeGenerated, *) by IncidentNumber\n| mv-expand Tactic = AdditionalData.tactics to typeof(string)\n| where isnotempty(Tactic)\n| summarize Incidents = count() by Tactic\n| order by Incidents desc",
+        "size": 0,
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "barchart"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "top-alerting-rules",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Top 10 alerting analytics rules",
+        "query": "SecurityAlert\n| where ProviderName == \"ASI Scheduled Alerts\"\n| summarize Alerts = count(), LastAlert = max(TimeGenerated) by AlertName, AlertSeverity\n| top 10 by Alerts desc",
+        "size": 0,
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "alerts-over-time",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Scheduled-rule alerts per day",
+        "query": "SecurityAlert\n| where ProviderName == \"ASI Scheduled Alerts\"\n| summarize Alerts = count() by bin(TimeGenerated, 1d), AlertSeverity",
+        "size": 0,
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      },
+      "customWidth": "100"
+    },
+    {
+      "type": 3,
+      "name": "mtta-proxy",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Time to acknowledge (proxy), minutes",
+        "query": "// Proxy for MTTA: minutes from creation to the first incident update that\n// moves it out of New or assigns an owner. Automation rules that assign owners\n// on creation make this look better than human response really is.\nSecurityIncident\n| summarize\n    Created = min(CreatedTime),\n    FirstAcknowledged = minif(LastModifiedTime, Status != \"New\" or isnotempty(tostring(Owner.assignedTo)))\n    by IncidentNumber, Severity\n| where isnotnull(FirstAcknowledged)\n| extend MinutesToAcknowledge = datetime_diff('minute', FirstAcknowledged, Created)\n| summarize Incidents = count(), MedianMinutes = percentile(MinutesToAcknowledge, 50), P90Minutes = percentile(MinutesToAcknowledge, 90) by Severity",
+        "size": 0,
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "mttr-by-classification",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Time to close by classification, hours",
+        "query": "SecurityIncident\n| summarize arg_max(TimeGenerated, *) by IncidentNumber\n| where Status == \"Closed\" and isnotnull(ClosedTime)\n| extend HoursToClose = datetime_diff('minute', ClosedTime, CreatedTime) / 60.0\n| summarize Incidents = count(), MedianHours = round(percentile(HoursToClose, 50), 1), P90Hours = round(percentile(HoursToClose, 90), 1) by Classification",
+        "size": 0,
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "customWidth": "50"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "fromTemplateId": "sentinel-UserWorkbook",
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

@@ -1,0 +1,19 @@
+{
+  "description": "Three incidents with the row-per-change history SecurityIncident really has (New -> Active -> Closed), plus scheduled-rule alerts. Used to smoke-test every workbook query on the emulator.",
+  "tables": {
+    "SecurityIncident": [
+      {"TimeGenerated": "-3d", "IncidentNumber": 101, "Title": "Password spray from 203.0.113.50", "Severity": "High", "Status": "New", "CreatedTime": "-3d", "LastModifiedTime": "-3d", "Owner": {"assignedTo": null}, "AdditionalData": {"tactics": ["CredentialAccess"]}},
+      {"TimeGenerated": "-2d23h", "IncidentNumber": 101, "Title": "Password spray from 203.0.113.50", "Severity": "High", "Status": "Active", "CreatedTime": "-3d", "LastModifiedTime": "-2d23h", "Owner": {"assignedTo": "Analyst One"}, "AdditionalData": {"tactics": ["CredentialAccess"]}},
+      {"TimeGenerated": "-2d20h", "IncidentNumber": 101, "Title": "Password spray from 203.0.113.50", "Severity": "High", "Status": "Closed", "Classification": "TruePositive", "CreatedTime": "-3d", "LastModifiedTime": "-2d20h", "ClosedTime": "-2d20h", "Owner": {"assignedTo": "Analyst One"}, "AdditionalData": {"tactics": ["CredentialAccess"]}},
+      {"TimeGenerated": "-1d", "IncidentNumber": 102, "Title": "NSG rule opened RDP", "Severity": "High", "Status": "New", "CreatedTime": "-1d", "LastModifiedTime": "-1d", "Owner": {}, "AdditionalData": {"tactics": ["DefenseEvasion", "InitialAccess"]}},
+      {"TimeGenerated": "-20h", "IncidentNumber": 102, "Title": "NSG rule opened RDP", "Severity": "High", "Status": "Active", "CreatedTime": "-1d", "LastModifiedTime": "-20h", "Owner": {"assignedTo": "Analyst Two"}, "AdditionalData": {"tactics": ["DefenseEvasion", "InitialAccess"]}},
+      {"TimeGenerated": "-5h", "IncidentNumber": 103, "Title": "Legacy auth sign-in", "Severity": "Low", "Status": "New", "CreatedTime": "-5h", "LastModifiedTime": "-5h", "Owner": {}, "AdditionalData": {"tactics": ["InitialAccess"]}}
+    ],
+    "SecurityAlert": [
+      {"TimeGenerated": "-3d", "AlertName": "Entra ID password spray from a single IP address", "AlertSeverity": "High", "ProviderName": "ASI Scheduled Alerts", "ProductName": "Azure Sentinel"},
+      {"TimeGenerated": "-1d", "AlertName": "NSG rule opened SSH or RDP to the internet", "AlertSeverity": "High", "ProviderName": "ASI Scheduled Alerts", "ProductName": "Azure Sentinel"},
+      {"TimeGenerated": "-5h", "AlertName": "Successful Entra ID sign-in using legacy authentication", "AlertSeverity": "Low", "ProviderName": "ASI Scheduled Alerts", "ProductName": "Azure Sentinel"},
+      {"TimeGenerated": "-4h", "AlertName": "Suspicious process", "AlertSeverity": "Medium", "ProviderName": "MDATP", "ProductName": "Microsoft Defender Advanced Threat Protection"}
+    ]
+  }
+}

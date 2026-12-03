@@ -1,0 +1,261 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "$connections": {
+        "type": "Object",
+        "defaultValue": {}
+      },
+      "teamsWebhookUrl": {
+        "type": "SecureString",
+        "defaultValue": ""
+      }
+    },
+    "triggers": {
+      "Microsoft_Sentinel_incident": {
+        "type": "ApiConnectionWebhook",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+            }
+          },
+          "body": {
+            "callback_url": "@{listCallbackUrl()}"
+          },
+          "path": "/incident-creation"
+        }
+      }
+    },
+    "actions": {
+      "Initialize_enrichment_rows": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "EnrichmentRows",
+              "type": "Array",
+              "value": []
+            }
+          ]
+        },
+        "runAfter": {}
+      },
+      "If_high_severity": {
+        "type": "If",
+        "description": "The automation rule only sends High incidents; this check stops a mis-scoped automation rule or a manual run on a lower severity from posting to Teams.",
+        "expression": {
+          "and": [
+            {
+              "equals": [
+                "@triggerBody()?['object']?['properties']?['severity']",
+                "High"
+              ]
+            }
+          ]
+        },
+        "runAfter": {
+          "Initialize_enrichment_rows": [
+            "Succeeded"
+          ]
+        },
+        "actions": {
+          "Get_IP_entities": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                }
+              },
+              "method": "post",
+              "body": "@triggerBody()?['object']?['properties']?['relatedEntities']",
+              "path": "/entities/ip"
+            },
+            "runAfter": {}
+          },
+          "For_each_IP": {
+            "type": "Foreach",
+            "foreach": "@take(coalesce(body('Get_IP_entities')?['IPs'], json('[]')), 10)",
+            "description": "At most 10 IPs per incident: the GreyNoise Community API is rate-limited and unauthenticated.",
+            "runtimeConfiguration": {
+              "concurrency": {
+                "repetitions": 1
+              }
+            },
+            "actions": {
+              "GreyNoise_community_lookup": {
+                "type": "Http",
+                "description": "Free, no-key reputation lookup. 404 means GreyNoise has not seen the IP scanning the internet, which is normal for private and most residential IPs.",
+                "inputs": {
+                  "method": "GET",
+                  "uri": "https://api.greynoise.io/v3/community/@{encodeUriComponent(items('For_each_IP')?['Address'])}",
+                  "headers": {
+                    "Accept": "application/json"
+                  },
+                  "retryPolicy": {
+                    "type": "none"
+                  }
+                },
+                "runAfter": {}
+              },
+              "Append_enrichment_row": {
+                "type": "AppendToArrayVariable",
+                "inputs": {
+                  "name": "EnrichmentRows",
+                  "value": {
+                    "IP": "@{items('For_each_IP')?['Address']}",
+                    "Classification": "@{coalesce(body('GreyNoise_community_lookup')?['classification'], 'not seen')}",
+                    "Internet scanner": "@{coalesce(body('GreyNoise_community_lookup')?['noise'], false)}",
+                    "Known benign service": "@{coalesce(body('GreyNoise_community_lookup')?['riot'], false)}",
+                    "Name": "@{coalesce(body('GreyNoise_community_lookup')?['name'], '')}",
+                    "HTTP status": "@{outputs('GreyNoise_community_lookup')?['statusCode']}"
+                  }
+                },
+                "runAfter": {
+                  "GreyNoise_community_lookup": [
+                    "Succeeded",
+                    "Failed"
+                  ]
+                }
+              }
+            },
+            "runAfter": {
+              "Get_IP_entities": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Create_enrichment_table": {
+            "type": "Table",
+            "inputs": {
+              "from": "@variables('EnrichmentRows')",
+              "format": "HTML"
+            },
+            "runAfter": {
+              "For_each_IP": [
+                "Succeeded"
+              ]
+            }
+          },
+          "Add_comment_to_incident": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                }
+              },
+              "method": "post",
+              "body": {
+                "incidentArmId": "@triggerBody()?['object']?['id']",
+                "message": "<p><b>IP reputation (GreyNoise Community API)</b></p>@{if(equals(length(variables('EnrichmentRows')), 0), '<p>No IP entities on this incident.</p>', body('Create_enrichment_table'))}<p>Added automatically by the incident-enrich-notify playbook. 'not seen' is not the same as 'safe'.</p>"
+              },
+              "path": "/Incidents/Comment"
+            },
+            "runAfter": {
+              "Create_enrichment_table": [
+                "Succeeded"
+              ]
+            }
+          },
+          "If_Teams_webhook_configured": {
+            "type": "If",
+            "expression": {
+              "and": [
+                {
+                  "not": {
+                    "equals": [
+                      "@parameters('teamsWebhookUrl')",
+                      ""
+                    ]
+                  }
+                }
+              ]
+            },
+            "actions": {
+              "Post_to_Teams": {
+                "type": "Http",
+                "description": "Teams Workflows incoming webhook. The URL is a secret: it is passed in at deployment from Key Vault and its inputs are hidden in run history.",
+                "inputs": {
+                  "method": "POST",
+                  "uri": "@parameters('teamsWebhookUrl')",
+                  "headers": {
+                    "Content-Type": "application/json"
+                  },
+                  "body": {
+                    "type": "message",
+                    "attachments": [
+                      {
+                        "contentType": "application/vnd.microsoft.card.adaptive",
+                        "content": {
+                          "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                          "type": "AdaptiveCard",
+                          "version": "1.4",
+                          "body": [
+                            {
+                              "type": "TextBlock",
+                              "size": "Medium",
+                              "weight": "Bolder",
+                              "wrap": true,
+                              "text": "High severity incident @{triggerBody()?['object']?['properties']?['incidentNumber']}: @{triggerBody()?['object']?['properties']?['title']}"
+                            },
+                            {
+                              "type": "FactSet",
+                              "facts": [
+                                {
+                                  "title": "Status",
+                                  "value": "@{triggerBody()?['object']?['properties']?['status']}"
+                                },
+                                {
+                                  "title": "Tactics",
+                                  "value": "@{join(coalesce(triggerBody()?['object']?['properties']?['additionalData']?['tactics'], json('[]')), ', ')}"
+                                },
+                                {
+                                  "title": "IPs enriched",
+                                  "value": "@{length(variables('EnrichmentRows'))}"
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": "Action.OpenUrl",
+                              "title": "Open incident",
+                              "url": "@{triggerBody()?['object']?['properties']?['incidentUrl']}"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "runtimeConfiguration": {
+                  "secureData": {
+                    "properties": [
+                      "inputs"
+                    ]
+                  }
+                },
+                "runAfter": {}
+              }
+            },
+            "else": {
+              "actions": {}
+            },
+            "runAfter": {
+              "Add_comment_to_incident": [
+                "Succeeded"
+              ]
+            }
+          }
+        },
+        "else": {
+          "actions": {}
+        }
+      }
+    },
+    "outputs": {}
+  }
+}

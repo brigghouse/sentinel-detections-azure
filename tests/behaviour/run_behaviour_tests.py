@@ -42,6 +42,7 @@ REPO = Path(__file__).resolve().parents[2]
 DETECTIONS = REPO / "detections"
 SAMPLES = REPO / "tests" / "samples"
 SCHEMA = REPO / "schemas" / "tables.json"
+WORKBOOK_SAMPLE = REPO / "tests" / "behaviour" / "workbook-sample.json"
 DATABASE = "NetDefaultDB"
 
 CONVERTERS = {
@@ -247,8 +248,14 @@ def main() -> int:
                 print(f"     - {e}")
         results.append(entry)
 
-    Path(args.results).write_text(json.dumps({"engine": version, "results": results}, indent=2), encoding="utf-8")
-    summary = render_summary(version, results)
+    workbook_results = [] if args.rule else run_workbook_smoke(h)
+    failures += sum(not w["pass"] for w in workbook_results)
+
+    Path(args.results).write_text(
+        json.dumps({"engine": version, "results": results, "workbook": workbook_results}, indent=2, default=str),
+        encoding="utf-8",
+    )
+    summary = render_summary(version, results, workbook_results)
     print(summary)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
@@ -256,7 +263,46 @@ def main() -> int:
     return 1 if failures else 0
 
 
-def render_summary(version: str, results: list[dict]) -> str:
+def workbook_queries(path: Path) -> list[tuple[str, str]]:
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("type") == 3 and isinstance(node.get("content"), dict) and "query" in node["content"]:
+                found.append((node.get("name", "?"), node["content"]["query"]))
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(json.loads(path.read_text(encoding="utf-8")))
+    return found
+
+
+def run_workbook_smoke(h: Harness) -> list[dict]:
+    """Run every workbook query on a small incident/alert dataset. Each query
+    must execute without error and return at least one row."""
+    sample = json.loads(WORKBOOK_SAMPLE.read_text(encoding="utf-8"))
+    out = []
+    h.clear()
+    h.load_case(sample)
+    for wb in sorted((REPO / "workbooks").glob("*.json")):
+        for name, query in workbook_queries(wb):
+            try:
+                rows = h.query(query)
+                errors = [] if rows else ["query returned no rows on the sample incidents"]
+            except KustoServiceError as exc:
+                rows, errors = [], [f"KustoServiceError: {str(exc)[:600]}"]
+            ok = not errors
+            out.append({"workbook": wb.name, "item": name, "pass": ok, "rows": len(rows), "errors": errors})
+            print(f"{'PASS' if ok else 'FAIL'} workbook {wb.name}/{name} rows={len(rows)}")
+            for e in errors:
+                print(f"     - {e}")
+    return out
+
+
+def render_summary(version: str, results: list[dict], workbook_results: list[dict] | None = None) -> str:
     def cell(cases):
         if not cases:
             return "missing"
@@ -275,6 +321,10 @@ def render_summary(version: str, results: list[dict]) -> str:
     total = sum(len(r["tp"]) + len(r["fp"]) for r in results)
     passed = sum(c["pass"] for r in results for c in r["tp"] + r["fp"])
     lines += ["", f"{passed}/{total} cases passed across {len(results)} rules."]
+    if workbook_results:
+        lines += ["", "| Workbook query | Result | Rows |", "| --- | --- | --- |"]
+        for w in workbook_results:
+            lines.append(f"| {w['workbook']} / {w['item']} | {'pass' if w['pass'] else '**FAIL**'} | {w['rows']} |")
     return "\n".join(lines)
 
 
