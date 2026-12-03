@@ -16,7 +16,7 @@ Most detection repositories show rules but not evidence that the rules work. Thi
 | Do the entity mappings point at columns the query actually outputs? | The same tool reads the query's result schema and checks every entity mapping, custom detail and alert-name placeholder. |
 | Does the rule fire on the attack and stay quiet on the lookalike? | Each rule runs **unchanged** on the Azure Data Explorer emulator against true-positive and near-miss false-positive rows. |
 | Is every filter in the rule actually tested? | Mutation testing removes each `where` clause in turn and requires a test to fail. 89 of 95 clauses are caught; the other 6 are listed with reasons. |
-| Is the ATT&CK mapping real? | Technique IDs are checked against ATT&CK v18.1 (the version Sentinel is aligned to), and each technique must belong to a declared tactic. |
+| Is the ATT&CK mapping real? | Technique IDs are checked against ATT&CK v18.1 (the version [Sentinel's MITRE coverage page](https://learn.microsoft.com/en-us/azure/sentinel/mitre-coverage) is aligned to), and each technique must belong to a declared tactic. |
 | What does an analyst do with the alert? | Every rule has a runbook with false positives, triage steps, KQL pivots (also parsed in CI), containment and close criteria. |
 
 ## Architecture
@@ -110,7 +110,7 @@ Two findings from building the test layers, both now fixed:
 
 ## SC-200 / AZ-500 skill areas demonstrated
 
-I do not hold either certification. This table maps the skill areas in Microsoft's study guides to the files that show the work. AZ-500 was retired on 31 August 2026; its last published skills outline is used here as a checklist of Azure security engineering tasks.
+I do not hold either certification. This table maps the skill areas in Microsoft's study guides to the files that show the work. AZ-500 was retired on 31 August 2026 ([Microsoft Learn](https://learn.microsoft.com/en-us/credentials/certifications/azure-security-engineer/)); its last published skills outline is used here as a checklist of Azure security engineering tasks.
 
 | Exam | Skill area (from the study guide) | Where in this repository |
 | --- | --- | --- |
