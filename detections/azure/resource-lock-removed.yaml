@@ -1,0 +1,68 @@
+id: 7cb57e6a-10ca-4218-a541-7e92cbed6943
+name: Azure resource lock removed
+description: |
+  A management lock (CanNotDelete or ReadOnly) was removed from a resource,
+  resource group or subscription. Locks protect production and logging resources
+  from deletion; removing one is often the step before destructive actions. The
+  approvedCallers list holds deployment identities that legitimately remove and
+  re-add locks during releases; keep it short and review it.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+  - DefenseEvasion
+relevantTechniques:
+  - T1485
+  - T1562
+query: |
+  let window = 1h;
+  // Object IDs or UPNs of release pipelines allowed to remove locks. Empty by default.
+  let approvedCallers = dynamic([]);
+  AzureActivity
+  | where TimeGenerated > ago(window)
+  | where OperationNameValue =~ "MICROSOFT.AUTHORIZATION/LOCKS/DELETE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | where not(Caller in~ (approvedCallers))
+  | extend LockName = extract(@"(?i)/providers/microsoft\.authorization/locks/([^/]+)$", 1, _ResourceId)
+  | extend LockedScope = extract(@"(?i)^(.*)/providers/microsoft\.authorization/locks/[^/]+$", 1, _ResourceId)
+  | extend LockedScope = iff(isempty(LockedScope), strcat("/subscriptions/", SubscriptionId), LockedScope)
+  | summarize arg_max(TimeGenerated, Caller, CallerIpAddress, LockName, LockedScope, ResourceGroup, SubscriptionId)
+      by CorrelationId
+  | project
+      TimeGenerated,
+      Caller,
+      CallerIpAddress,
+      LockName,
+      LockedScope,
+      ResourceGroup,
+      SubscriptionId,
+      CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: LockedScope
+customDetails:
+  LockName: LockName
+alertDetailsOverride:
+  alertDisplayNameFormat: "Resource lock {{LockName}} removed by {{Caller}}"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

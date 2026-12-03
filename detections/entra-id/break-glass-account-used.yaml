@@ -1,0 +1,60 @@
+id: 1fd4cc75-5b17-4638-bc08-3741c97b4193
+name: Break-glass account sign-in attempt
+description: |
+  Any sign-in attempt, successful or not, by an account on the BreakGlassAccounts
+  watchlist. Emergency access accounts are excluded from Conditional Access and
+  MFA by design, so every use must be explained. The rule runs every 10 minutes
+  and filters on ingestion_time() rather than TimeGenerated: SigninLogs can arrive
+  late, and a TimeGenerated filter equal to the run interval would miss
+  late-arriving events. The 1-hour queryPeriod bounds how late an event may be.
+severity: High
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 10m
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - Persistence
+relevantTechniques:
+  - T1078.004
+query: |
+  let ingestionWindow = 10m;
+  let breakGlassAccounts = toscalar(_GetWatchlist('BreakGlassAccounts') | summarize make_set(tolower(tostring(SearchKey))));
+  SigninLogs
+  | where TimeGenerated > ago(1h)
+  | where ingestion_time() > ago(ingestionWindow)
+  | where set_has_element(breakGlassAccounts, tolower(UserPrincipalName))
+  | summarize
+      FirstSeen = min(TimeGenerated),
+      LastSeen = max(TimeGenerated),
+      Attempts = count(),
+      Successes = countif(ResultType == "0"),
+      ResultTypes = make_set(ResultType, 10),
+      Apps = make_set(AppDisplayName, 10),
+      UserAgents = make_set(UserAgent, 5),
+      Country = take_any(Location)
+      by UserPrincipalName, IPAddress
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+customDetails:
+  Attempts: Attempts
+  Successes: Successes
+  ResultTypes: ResultTypes
+alertDetailsOverride:
+  alertDisplayNameFormat: "Break-glass account {{UserPrincipalName}} used from {{IPAddress}}"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

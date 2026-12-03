@@ -1,0 +1,83 @@
+id: 13c2c9d2-a15f-404e-bc96-4eb1dfde0745
+name: OAuth consent granted to an application for high-risk permissions
+description: |
+  A user or admin consented to an application that asked for permissions often
+  abused in illicit consent grant attacks: reading or sending mail, reading all
+  files, or changing directory roles and app credentials. The consented scopes are
+  parsed out of the ConsentAction.Permissions property of the AuditLogs record and
+  compared with a list of risky scopes. Admin consent is raised to High because it
+  covers every user in the tenant.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - Persistence
+relevantTechniques:
+  - T1528
+  - T1098.003
+query: |
+  let window = 1h;
+  let riskyScopes = dynamic([
+      "Mail.Read", "Mail.ReadWrite", "Mail.Send", "MailboxSettings.ReadWrite",
+      "Files.Read.All", "Files.ReadWrite.All", "Sites.Read.All", "Sites.ReadWrite.All",
+      "Notes.Read.All", "Contacts.Read", "Chat.Read", "EWS.AccessAsUser.All", "full_access_as_user",
+      "Directory.ReadWrite.All", "Application.ReadWrite.All", "AppRoleAssignment.ReadWrite.All",
+      "RoleManagement.ReadWrite.Directory", "User.ReadWrite.All"]);
+  AuditLogs
+  | where TimeGenerated > ago(window)
+  | where OperationName == "Consent to application"
+  | where Result =~ "success"
+  | extend AppDisplayName = tostring(TargetResources[0].displayName), ServicePrincipalId = tostring(TargetResources[0].id)
+  | mv-apply Prop = TargetResources[0].modifiedProperties on (
+      summarize Props = make_bag(bag_pack(tostring(Prop.displayName), trim(@'"', tostring(Prop.newValue))))
+    )
+  | extend Permissions = tostring(Props["ConsentAction.Permissions"])
+  | extend IsAdminConsent = tostring(Props["ConsentContext.IsAdminConsent"]) =~ "True"
+  | extend GrantedScopes = split(strcat_array(extract_all(@"Scope:\s*([^,\]]+)", Permissions), " "), " ")
+  | extend RiskyScopesGranted = set_intersect(GrantedScopes, riskyScopes)
+  | where array_length(RiskyScopesGranted) > 0
+  | extend ConsentingUser = tostring(InitiatedBy.user.userPrincipalName), ConsentingUserIP = tostring(InitiatedBy.user.ipAddress)
+  | extend AlertSeverity = iff(IsAdminConsent, "High", "Medium")
+  | project
+      TimeGenerated,
+      ConsentingUser,
+      ConsentingUserIP,
+      AppDisplayName,
+      ServicePrincipalId,
+      IsAdminConsent,
+      RiskyScopesGranted,
+      GrantedScopes,
+      CorrelationId,
+      AlertSeverity
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: ConsentingUser
+  - entityType: CloudApplication
+    fieldMappings:
+      - identifier: Name
+        columnName: AppDisplayName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ConsentingUserIP
+customDetails:
+  RiskyScopes: RiskyScopesGranted
+  IsAdminConsent: IsAdminConsent
+  ServicePrincipalId: ServicePrincipalId
+alertDetailsOverride:
+  alertDisplayNameFormat: "{{ConsentingUser}} consented to {{AppDisplayName}} with high-risk permissions"
+  alertSeverityColumnName: AlertSeverity
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

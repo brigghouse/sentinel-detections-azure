@@ -1,0 +1,91 @@
+id: 3d5bc1dc-0713-4aec-94d6-99e956815879
+name: PowerShell launched with an encoded command
+description: |
+  powershell.exe or pwsh.exe started with -EncodedCommand (or any prefix PowerShell
+  accepts: -e, -en, -enc, -ec, and so on, written with -, / or a Unicode dash) and
+  a Base64 payload. The payload is decoded in the query (UTF-16LE, ASCII range) so
+  the analyst sees the real command in the alert. Payloads that contain download
+  or in-memory execution keywords are raised to High. Known-good payloads from
+  management tools go on the EncodedCommandAllowlist watchlist, keyed by the
+  SHA-256 of the Base64 text, so an allowlist entry cannot cover a different
+  command.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - DefenseEvasion
+relevantTechniques:
+  - T1059.001
+  - T1027.010
+query: |
+  let window = 1h;
+  let allowlistedPayloads = toscalar(_GetWatchlist('EncodedCommandAllowlist') | summarize make_set(tolower(tostring(SearchKey))));
+  let suspiciousKeywords = dynamic([
+      "DownloadString", "DownloadFile", "DownloadData", "Net.WebClient", "Invoke-WebRequest", "iwr ",
+      "Invoke-Expression", "IEX", "FromBase64String", "Reflection.Assembly", "VirtualAlloc",
+      "-nop", "Start-BitsTransfer", "AmsiUtils", "bypass"]);
+  DeviceProcessEvents
+  | where TimeGenerated > ago(window)
+  | where FileName in~ ("powershell.exe", "pwsh.exe", "powershell_ise.exe")
+  | extend EncodedPayload = extract(@'(?i)(?:^|\s)[-/\x{2013}\x{2014}\x{2015}]e(?:c|n[a-z]*)?\s+["'']?([A-Za-z0-9+/]{16,}={0,2})', 1, ProcessCommandLine)
+  | where isnotempty(EncodedPayload)
+  | extend PayloadSha256 = hash_sha256(EncodedPayload)
+  | where not(set_has_element(allowlistedPayloads, PayloadSha256))
+  | extend DecodedBytes = base64_decode_toarray(EncodedPayload)
+  | mv-apply Byte = DecodedBytes to typeof(long) on (
+      where Byte between (9 .. 126)
+      | summarize DecodedChars = make_list(Byte)
+    )
+  | extend DecodedCommand = make_string(DecodedChars)
+  | extend SuspiciousContent = DecodedCommand has_any (suspiciousKeywords)
+  | extend AlertSeverity = iff(SuspiciousContent, "High", "Medium")
+  | project
+      TimeGenerated,
+      DeviceName,
+      AccountDomain,
+      AccountName,
+      FileName,
+      ProcessId,
+      ProcessCommandLine,
+      DecodedCommand,
+      SuspiciousContent,
+      PayloadSha256,
+      InitiatingProcessFileName,
+      InitiatingProcessCommandLine,
+      AlertSeverity
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: NTDomain
+        columnName: AccountDomain
+  - entityType: Process
+    fieldMappings:
+      - identifier: ProcessId
+        columnName: ProcessId
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+customDetails:
+  DecodedCommand: DecodedCommand
+  ParentProcess: InitiatingProcessFileName
+  PayloadSha256: PayloadSha256
+alertDetailsOverride:
+  alertDisplayNameFormat: "Encoded PowerShell on {{DeviceName}} by {{AccountName}}"
+  alertSeverityColumnName: AlertSeverity
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

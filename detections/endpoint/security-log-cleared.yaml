@@ -1,0 +1,74 @@
+id: 16d48792-7000-4d99-bf28-33fe9d14cc36
+name: Windows event log cleared
+description: |
+  The Windows Security log was cleared (event 1102), or a process ran a command
+  that clears event logs: wevtutil cl / clear-log, Clear-EventLog, or the .NET
+  EventLogSession.ClearLog call. Attackers clear logs to remove evidence of
+  logons and process creation. The two sources are unioned because 1102 needs the
+  Security log forwarded, while the command-line signal needs Defender for
+  Endpoint; either alone leaves a gap.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+  - connectorId: WindowsSecurityEvents
+    dataTypes:
+      - SecurityEvent
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1070.001
+query: |
+  let window = 1h;
+  let securityLogCleared = SecurityEvent
+      | where TimeGenerated > ago(window)
+      | where EventID == 1102
+      | project
+          TimeGenerated,
+          HostName = Computer,
+          AccountName = tostring(split(Account, @"\")[-1]),
+          AccountDomain = iff(Account contains @"\", tostring(split(Account, @"\")[0]), ""),
+          CommandLine = "",
+          Method = "Security log cleared (event 1102)";
+  let clearingCommands = DeviceProcessEvents
+      | where TimeGenerated > ago(window)
+      | where (FileName =~ "wevtutil.exe" and ProcessCommandLine matches regex @"(?i)\s(cl|clear-log)\s")
+          or (FileName in~ ("powershell.exe", "pwsh.exe") and ProcessCommandLine has_any ("Clear-EventLog", "Remove-EventLog", "ClearLog("))
+      | project
+          TimeGenerated,
+          HostName = DeviceName,
+          AccountName,
+          AccountDomain,
+          CommandLine = ProcessCommandLine,
+          Method = strcat("Log clearing command (", FileName, ")");
+  union securityLogCleared, clearingCommands
+  | summarize arg_min(TimeGenerated, *) by HostName, AccountName, Method, CommandLine
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: HostName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+      - identifier: NTDomain
+        columnName: AccountDomain
+customDetails:
+  Method: Method
+  CommandLine: CommandLine
+alertDetailsOverride:
+  alertDisplayNameFormat: "Event log cleared on {{HostName}} by {{AccountName}}"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

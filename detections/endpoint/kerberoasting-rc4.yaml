@@ -1,0 +1,71 @@
+id: cd84a6b2-fecb-403e-aae7-491a2ee8696b
+name: Possible Kerberoasting - RC4 service tickets for many SPNs
+description: |
+  One account requested RC4-encrypted (0x17) Kerberos service tickets for at
+  least 3 different user-account services within an hour (event 4769 on a domain
+  controller). Kerberoasting tools ask for RC4 because RC4 tickets crack far
+  faster offline than AES ones. Computer-account services (names ending in $) and
+  krbtgt are excluded because their keys are random and long, and machine
+  accounts requesting tickets are excluded as normal background traffic.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+  - connectorId: WindowsSecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1558.003
+query: |
+  let window = 1h;
+  let minDistinctServices = 3;
+  SecurityEvent
+  | where TimeGenerated > ago(window)
+  | where EventID == 4769
+  | where Status == "0x0"
+  | where TicketEncryptionType in ("0x17", "0x18")
+  | where not(ServiceName endswith "$") and ServiceName !~ "krbtgt"
+  | where not(TargetUserName contains "$@")
+  | extend RequestingAccount = tostring(split(TargetUserName, "@")[0])
+  | extend ClientIP = trim_start(@"::ffff:", IpAddress)
+  | summarize
+      FirstSeen = min(TimeGenerated),
+      LastSeen = max(TimeGenerated),
+      Requests = count(),
+      DistinctServices = dcount(ServiceName),
+      Services = make_set(ServiceName, 50),
+      DomainController = take_any(Computer)
+      by RequestingAccount, TargetDomainName, ClientIP
+  | where DistinctServices >= minDistinctServices
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: RequestingAccount
+      - identifier: NTDomain
+        columnName: TargetDomainName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: DomainController
+customDetails:
+  DistinctServices: DistinctServices
+  Services: Services
+alertDetailsOverride:
+  alertDisplayNameFormat: "{{RequestingAccount}} requested RC4 tickets for {{DistinctServices}} services"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

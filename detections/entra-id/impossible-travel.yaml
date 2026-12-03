@@ -1,0 +1,92 @@
+id: e07118f7-a8eb-4297-8536-502b99d813e5
+name: Impossible travel between two successful Entra ID sign-ins
+description: |
+  Two consecutive successful sign-ins for the same user are at least 500 km apart
+  and the implied speed is above 900 km/h, faster than a commercial flight. The
+  rule uses the geo-coordinates Entra ID attaches to each sign-in, looks back 24
+  hours for the previous sign-in, and alerts only on hops that end in the latest
+  hour so the same pair is not reported twice.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - DefenseEvasion
+relevantTechniques:
+  - T1078.004
+query: |
+  let detectionWindow = 1h;
+  let lookback = 1d;
+  let minDistanceKm = 500.0;
+  let maxSpeedKmh = 900.0;
+  SigninLogs
+  | where TimeGenerated > ago(lookback)
+  | where ResultType == "0"
+  | extend
+      Lat = toreal(LocationDetails.geoCoordinates.latitude),
+      Lon = toreal(LocationDetails.geoCoordinates.longitude),
+      Country = tostring(LocationDetails.countryOrRegion),
+      City = tostring(LocationDetails.city)
+  | where isnotnull(Lat) and isnotnull(Lon)
+  | project TimeGenerated, UserPrincipalName, IPAddress, Lat, Lon, Country, City, AppDisplayName, UserAgent
+  | sort by UserPrincipalName asc, TimeGenerated asc
+  | extend
+      PrevUser = prev(UserPrincipalName),
+      PrevTime = prev(TimeGenerated),
+      PrevLat = prev(Lat),
+      PrevLon = prev(Lon),
+      PrevIPAddress = prev(IPAddress),
+      PrevCountry = prev(Country),
+      PrevCity = prev(City)
+  | where PrevUser == UserPrincipalName
+  | where TimeGenerated > ago(detectionWindow)
+  | where IPAddress != PrevIPAddress
+  | extend DistanceKm = round(geo_distance_2points(PrevLon, PrevLat, Lon, Lat) / 1000.0, 0)
+  | extend HoursBetween = max_of(datetime_diff('second', TimeGenerated, PrevTime) / 3600.0, 1.0 / 60.0)
+  | extend SpeedKmh = round(DistanceKm / HoursBetween, 0)
+  | where DistanceKm >= minDistanceKm and SpeedKmh > maxSpeedKmh
+  | project
+      TimeGenerated,
+      UserPrincipalName,
+      IPAddress,
+      Country,
+      City,
+      PrevTime,
+      PrevIPAddress,
+      PrevCountry,
+      PrevCity,
+      DistanceKm,
+      SpeedKmh,
+      AppDisplayName,
+      UserAgent
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: PrevIPAddress
+customDetails:
+  DistanceKm: DistanceKm
+  SpeedKmh: SpeedKmh
+  FromCountry: PrevCountry
+  ToCountry: Country
+alertDetailsOverride:
+  alertDisplayNameFormat: "Impossible travel for {{UserPrincipalName}}: {{PrevCountry}} to {{Country}}"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

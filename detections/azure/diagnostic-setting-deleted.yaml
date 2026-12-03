@@ -1,0 +1,62 @@
+id: c62384e9-5c32-4ce2-ad24-71d5f579f1ea
+name: Azure diagnostic setting deleted
+description: |
+  A diagnostic setting was deleted from an Azure resource or subscription. Removing
+  diagnostic settings stops logs reaching Sentinel, which attackers do before
+  noisy actions and which also happens by mistake during clean-ups. Either way
+  the SOC loses visibility, so every deletion is worth a look.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562.008
+query: |
+  let window = 1h;
+  AzureActivity
+  | where TimeGenerated > ago(window)
+  | where OperationNameValue =~ "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend MonitoredResourceId = extract(@"(?i)^(.*)/providers/microsoft\.insights/diagnosticsettings/[^/]+$", 1, _ResourceId)
+  | extend DiagnosticSettingName = extract(@"(?i)/providers/microsoft\.insights/diagnosticsettings/([^/]+)$", 1, _ResourceId)
+  | extend MonitoredResourceId = iff(isempty(MonitoredResourceId), strcat("/subscriptions/", SubscriptionId), MonitoredResourceId)
+  | summarize arg_max(TimeGenerated, Caller, CallerIpAddress, _ResourceId, MonitoredResourceId, DiagnosticSettingName, ResourceGroup, SubscriptionId)
+      by CorrelationId
+  | project
+      TimeGenerated,
+      Caller,
+      CallerIpAddress,
+      DiagnosticSettingName,
+      MonitoredResourceId,
+      ResourceGroup,
+      SubscriptionId,
+      CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: MonitoredResourceId
+customDetails:
+  SettingName: DiagnosticSettingName
+alertDetailsOverride:
+  alertDisplayNameFormat: "Diagnostic setting {{DiagnosticSettingName}} deleted by {{Caller}}"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

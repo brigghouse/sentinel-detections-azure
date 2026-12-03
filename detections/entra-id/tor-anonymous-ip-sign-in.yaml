@@ -1,0 +1,67 @@
+id: f8400e7b-068a-41c9-b0be-21b329796c36
+name: Entra ID sign-in from a Tor exit node or anonymising IP
+description: |
+  A sign-in came from an IP address on the TorExitNodes watchlist, or Entra ID
+  Protection tagged it with the anonymizedIPAddress risk event. Successful
+  sign-ins are raised to High. The watchlist is filled from the Tor Project's
+  bulk exit list (see the runbook); the risk-event check still works when the
+  watchlist is stale or empty, but needs Entra ID P2.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - CommandAndControl
+relevantTechniques:
+  - T1078.004
+  - T1090.003
+query: |
+  let window = 1h;
+  let torExitNodes = toscalar(_GetWatchlist('TorExitNodes') | summarize make_set(tostring(SearchKey)));
+  SigninLogs
+  | where TimeGenerated > ago(window)
+  | extend IsTorExitNode = set_has_element(torExitNodes, IPAddress)
+  | extend AnonymizedIpRisk = RiskEventTypes_V2 has "anonymizedIPAddress"
+  | where IsTorExitNode or AnonymizedIpRisk
+  | summarize
+      FirstSeen = min(TimeGenerated),
+      LastSeen = max(TimeGenerated),
+      Attempts = count(),
+      Successes = countif(ResultType == "0"),
+      ResultTypes = make_set(ResultType, 10),
+      Apps = make_set(AppDisplayName, 10),
+      IsTorExitNode = max(toint(IsTorExitNode)),
+      AnonymizedIpRisk = max(toint(AnonymizedIpRisk))
+      by UserPrincipalName, IPAddress
+  | extend Source = case(IsTorExitNode == 1 and AnonymizedIpRisk == 1, "Tor watchlist + Entra ID Protection",
+                         IsTorExitNode == 1, "Tor watchlist",
+                         "Entra ID Protection anonymizedIPAddress")
+  | extend AlertSeverity = iff(Successes > 0, "High", "Medium")
+  | project-away IsTorExitNode, AnonymizedIpRisk
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+customDetails:
+  Attempts: Attempts
+  Successes: Successes
+  MatchSource: Source
+alertDetailsOverride:
+  alertDisplayNameFormat: "Sign-in for {{UserPrincipalName}} from anonymising IP {{IPAddress}}"
+  alertSeverityColumnName: AlertSeverity
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

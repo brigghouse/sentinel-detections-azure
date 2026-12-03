@@ -1,0 +1,71 @@
+id: f4ca0e8c-43ff-41e6-9769-05f2d832489a
+name: Global Administrator role assigned to a user, group or service principal
+description: |
+  Someone was made a permanent or eligible Global Administrator, either directly
+  or through Privileged Identity Management (PIM). The role is matched on its
+  template ID 62e90394-69f5-4237-9190-012177145e10 as well as its display name,
+  so a renamed display string does not hide it. PIM activations of an existing
+  eligible assignment are excluded: those are routine admin work and are covered
+  by PIM's own approval flow.
+severity: High
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1098.003
+query: |
+  let window = 1h;
+  let globalAdminTemplateId = "62e90394-69f5-4237-9190-012177145e10";
+  AuditLogs
+  | where TimeGenerated > ago(window)
+  | where Category == "RoleManagement"
+  | where OperationName has_any ("Add member to role", "Add eligible member to role")
+  | where OperationName !has "PIM activation"
+  | where Result =~ "success"
+  | where tostring(TargetResources) has_any (globalAdminTemplateId, "Global Administrator")
+  | mv-apply Target = TargetResources on (
+      where tostring(Target.type) in~ ("User", "Group", "ServicePrincipal")
+      | extend TargetName = iff(isnotempty(tostring(Target.userPrincipalName)), tostring(Target.userPrincipalName), tostring(Target.displayName))
+      | project TargetName, TargetType = tostring(Target.type), TargetObjectId = tostring(Target.id)
+      | take 1
+    )
+  | extend InitiatorUPN = tostring(InitiatedBy.user.userPrincipalName), InitiatorApp = tostring(InitiatedBy.app.displayName)
+  | extend Initiator = iff(isnotempty(InitiatorUPN), InitiatorUPN, InitiatorApp)
+  | extend InitiatorIP = tostring(InitiatedBy.user.ipAddress)
+  | project
+      TimeGenerated,
+      OperationName,
+      TargetName,
+      TargetType,
+      TargetObjectId,
+      Initiator,
+      InitiatorIP,
+      CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: TargetName
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Initiator
+customDetails:
+  Operation: OperationName
+  TargetType: TargetType
+  InitiatorIP: InitiatorIP
+alertDetailsOverride:
+  alertDisplayNameFormat: "{{Initiator}} made {{TargetName}} a Global Administrator"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

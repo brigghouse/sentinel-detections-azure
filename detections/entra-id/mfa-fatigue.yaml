@@ -1,0 +1,76 @@
+id: dba1ce50-751a-4afc-8b19-a38a8f5ff041
+name: MFA fatigue - repeated MFA denials followed by a successful MFA sign-in
+description: |
+  A user had at least 3 MFA challenges fail with result 500121 (MFA denied or not
+  answered) within an hour and then completed an MFA sign-in after the first
+  denial. That pattern matches push-bombing: an attacker who already holds the
+  password keeps sending prompts until the user approves one to make them stop.
+severity: High
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1621
+query: |
+  let window = 1h;
+  let minDenials = 3;
+  let denials = SigninLogs
+      | where TimeGenerated > ago(window)
+      | where ResultType == "500121"
+      | extend Detail = tostring(Status.additionalDetails)
+      | summarize
+          Denials = count(),
+          FirstDenial = min(TimeGenerated),
+          LastDenial = max(TimeGenerated),
+          DenialIPs = make_set(IPAddress, 20),
+          DenialDetails = make_set(Detail, 5)
+          by UserPrincipalName;
+  let mfaSuccesses = SigninLogs
+      | where TimeGenerated > ago(window)
+      | where ResultType == "0"
+      | where AuthenticationRequirement == "multiFactorAuthentication"
+      | summarize arg_max(TimeGenerated, IPAddress, AppDisplayName, UserAgent, Location) by UserPrincipalName
+      | project UserPrincipalName, SuccessTime = TimeGenerated, SuccessIP = IPAddress, AppDisplayName, UserAgent, SuccessCountry = Location;
+  denials
+  | where Denials >= minDenials
+  | join kind=inner mfaSuccesses on UserPrincipalName
+  | where SuccessTime > FirstDenial
+  | project
+      SuccessTime,
+      UserPrincipalName,
+      Denials,
+      FirstDenial,
+      LastDenial,
+      DenialIPs,
+      DenialDetails,
+      SuccessIP,
+      SuccessCountry,
+      AppDisplayName,
+      UserAgent
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SuccessIP
+customDetails:
+  MfaDenials: Denials
+  FirstDenial: FirstDenial
+  SuccessCountry: SuccessCountry
+alertDetailsOverride:
+  alertDisplayNameFormat: "Possible MFA fatigue: {{UserPrincipalName}} approved MFA after {{Denials}} denials"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

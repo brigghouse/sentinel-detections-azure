@@ -1,0 +1,97 @@
+id: cec186ca-8ac5-4c97-9590-090286cb9223
+name: NSG rule opened SSH or RDP to the internet
+description: |
+  A network security group change that succeeded allows inbound traffic from any
+  source (*, 0.0.0.0/0, ::/0, Internet or Any) to a port range that includes 22
+  or 3389. The rule reads the request body of the write, so it handles single
+  ports, ranges such as 3000-4000, the plural destinationPortRanges and
+  sourceAddressPrefixes fields, and rules created inline in a whole-NSG write as
+  well as through the securityRules child resource.
+severity: High
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+  - InitialAccess
+relevantTechniques:
+  - T1562.007
+  - T1133
+query: |
+  let window = 1h;
+  let anySource = dynamic(["*", "0.0.0.0/0", "::/0", "Internet", "Any", "internet", "any"]);
+  let writes = AzureActivity
+      | where TimeGenerated > ago(window)
+      | where OperationNameValue in~ (
+          "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE",
+          "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/WRITE");
+  let succeeded = writes
+      | where ActivityStatusValue in~ ("Success", "Succeeded")
+      | distinct CorrelationId;
+  writes
+  | where CorrelationId in (succeeded)
+  | extend Body = parse_json(tostring(Properties_d.requestbody))
+  | where isnotempty(Body)
+  | extend RuleList = iff(OperationNameValue endswith "/SECURITYRULES/WRITE", pack_array(Body), Body.properties.securityRules)
+  | mv-expand RuleItem = RuleList
+  | extend SecurityRule = RuleItem.properties
+  | where tostring(SecurityRule.direction) =~ "Inbound" and tostring(SecurityRule.access) =~ "Allow"
+  | extend Sources = array_concat(
+      pack_array(tostring(SecurityRule.sourceAddressPrefix)),
+      iff(isnull(SecurityRule.sourceAddressPrefixes), dynamic([]), SecurityRule.sourceAddressPrefixes))
+  | where array_length(set_intersect(Sources, anySource)) > 0
+  | extend PortSpecs = array_concat(
+      pack_array(tostring(SecurityRule.destinationPortRange)),
+      iff(isnull(SecurityRule.destinationPortRanges), dynamic([]), SecurityRule.destinationPortRanges))
+  | mv-apply PortSpec = PortSpecs to typeof(string) on (
+      where isnotempty(PortSpec)
+      | extend Lo = toint(iff(PortSpec == "*", "0", tostring(split(PortSpec, "-")[0])))
+      | extend Hi = toint(iff(PortSpec == "*", "65535", tostring(split(PortSpec, "-")[-1])))
+      | where (Lo <= 22 and Hi >= 22) or (Lo <= 3389 and Hi >= 3389)
+      | summarize ExposedPortSpecs = make_set(PortSpec)
+    )
+  | where array_length(ExposedPortSpecs) > 0
+  | extend RuleName = iff(isnotempty(tostring(RuleItem.name)), tostring(RuleItem.name), tostring(split(_ResourceId, "/")[-1]))
+  | summarize arg_max(TimeGenerated, Caller, CallerIpAddress, _ResourceId, ResourceGroup, SubscriptionId, OperationNameValue, Sources, ExposedPortSpecs)
+      by CorrelationId, RuleName
+  | project
+      TimeGenerated,
+      Caller,
+      CallerIpAddress,
+      RuleName,
+      ExposedPortSpecs,
+      Sources,
+      NsgResourceId = _ResourceId,
+      ResourceGroup,
+      SubscriptionId,
+      OperationNameValue,
+      CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: NsgResourceId
+customDetails:
+  RuleName: RuleName
+  ExposedPorts: ExposedPortSpecs
+  Sources: Sources
+alertDetailsOverride:
+  alertDisplayNameFormat: "NSG rule {{RuleName}} exposes SSH/RDP to the internet"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

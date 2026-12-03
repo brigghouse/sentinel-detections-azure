@@ -1,0 +1,62 @@
+id: ef9a5b81-a855-4708-ae73-164485913e3a
+name: Successful Entra ID sign-in using legacy authentication
+description: |
+  A sign-in succeeded over a legacy authentication protocol (IMAP, POP3,
+  authenticated SMTP, Exchange ActiveSync basic auth, and similar). Legacy
+  protocols cannot do MFA, so a success means Conditional Access is not blocking
+  them for this user and a password alone was enough. Approved exceptions, such
+  as a multifunction printer that sends scan-to-email over SMTP AUTH, go on the
+  LegacyAuthExceptions watchlist keyed by UPN.
+severity: Low
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1d
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - DefenseEvasion
+relevantTechniques:
+  - T1078.004
+query: |
+  let window = 1d;
+  // ClientAppUsed values Microsoft lists as legacy authentication clients.
+  let legacyClients = dynamic([
+      "Authenticated SMTP", "AutoDiscover", "Exchange ActiveSync", "Exchange Online PowerShell",
+      "Exchange Web Services", "IMAP4", "MAPI Over HTTP", "Offline Address Book", "Other clients",
+      "Outlook Anywhere (RPC over HTTP)", "POP3", "Reporting Web Services", "Universal Outlook"]);
+  let exceptions = toscalar(_GetWatchlist('LegacyAuthExceptions') | summarize make_set(tolower(tostring(SearchKey))));
+  SigninLogs
+  | where TimeGenerated > ago(window)
+  | where ResultType == "0"
+  | where ClientAppUsed in (legacyClients)
+  | where not(set_has_element(exceptions, tolower(UserPrincipalName)))
+  | summarize
+      FirstSeen = min(TimeGenerated),
+      LastSeen = max(TimeGenerated),
+      SignIns = count(),
+      Apps = make_set(AppDisplayName, 10),
+      Countries = make_set(Location, 10)
+      by UserPrincipalName, ClientAppUsed, IPAddress
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+customDetails:
+  LegacyProtocol: ClientAppUsed
+  SignIns: SignIns
+alertDetailsOverride:
+  alertDisplayNameFormat: "Legacy auth ({{ClientAppUsed}}) sign-in succeeded for {{UserPrincipalName}}"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

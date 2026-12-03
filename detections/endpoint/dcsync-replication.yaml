@@ -1,0 +1,69 @@
+id: 81690e29-66c2-4e0b-8d85-497bcd8aa11e
+name: DCSync - directory replication requested by a non-DC account
+description: |
+  Event 4662 on a domain controller shows a user account exercising the
+  DS-Replication-Get-Changes, Get-Changes-All or Get-Changes-In-Filtered-Set
+  extended rights. Domain controllers replicate with their computer accounts
+  (names ending in $), so a user account doing it is the signature of DCSync,
+  which pulls password hashes (including krbtgt) without touching LSASS.
+  Legitimate replicators such as the Entra Connect sync account are allowlisted
+  by SID on the AllowedReplicationAccounts watchlist, not by name prefix, because
+  anyone who can create accounts can name one MSOL_something.
+severity: High
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+  - connectorId: WindowsSecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1003.006
+query: |
+  let window = 1h;
+  let replicationRights = dynamic([
+      "1131f6aa-9c07-11d1-f79f-00c04fc2dcd2",   // DS-Replication-Get-Changes
+      "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2",   // DS-Replication-Get-Changes-All
+      "89e95b76-444d-4c62-991a-0facbeda640c"]); // DS-Replication-Get-Changes-In-Filtered-Set
+  let allowedReplicatorSids = toscalar(_GetWatchlist('AllowedReplicationAccounts') | summarize make_set(toupper(tostring(SearchKey))));
+  SecurityEvent
+  | where TimeGenerated > ago(window)
+  | where EventID == 4662
+  | where AccessMask == "0x100"
+  | where Properties has_any (replicationRights)
+  | where not(SubjectUserName endswith "$")
+  | where not(set_has_element(allowedReplicatorSids, toupper(SubjectUserSid)))
+  | summarize
+      FirstSeen = min(TimeGenerated),
+      LastSeen = max(TimeGenerated),
+      Events = count()
+      by SubjectUserName, SubjectDomainName, SubjectUserSid, SubjectLogonId, DomainController = Computer
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: SubjectUserName
+      - identifier: NTDomain
+        columnName: SubjectDomainName
+      - identifier: Sid
+        columnName: SubjectUserSid
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: DomainController
+customDetails:
+  LogonId: SubjectLogonId
+  Events: Events
+alertDetailsOverride:
+  alertDisplayNameFormat: "Possible DCSync by {{SubjectDomainName}}\\{{SubjectUserName}} against {{DomainController}}"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0

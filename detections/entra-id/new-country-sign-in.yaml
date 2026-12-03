@@ -1,0 +1,72 @@
+id: 8dd54df5-6c5d-4fa3-b876-f898be4846c4
+name: Successful Entra ID sign-in from a country new for the user
+description: |
+  A user signed in successfully from a country that does not appear in their
+  successful sign-ins over the previous 14 days. Users with fewer than 5 baseline
+  sign-ins are skipped so that new starters do not alert on their first week.
+  This catches stolen credentials or session tokens used from attacker
+  infrastructure abroad, which is the most common Entra ID compromise UK SOCs see.
+severity: Medium
+status: Available
+kind: Scheduled
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - DefenseEvasion
+relevantTechniques:
+  - T1078.004
+query: |
+  let detectionWindow = 1h;
+  let baselineWindow = 14d;
+  let minBaselineSignins = 5;
+  let baseline = SigninLogs
+      | where TimeGenerated between (ago(baselineWindow) .. ago(detectionWindow))
+      | where ResultType == "0"
+      | where isnotempty(Location)
+      | summarize KnownCountries = make_set(Location, 200), BaselineSignins = count() by UserPrincipalName;
+  SigninLogs
+  | where TimeGenerated > ago(detectionWindow)
+  | where ResultType == "0"
+  | where isnotempty(Location)
+  | extend City = tostring(LocationDetails.city)
+  | summarize arg_min(TimeGenerated, IPAddress, City, AppDisplayName, UserAgent, AuthenticationRequirement)
+      by UserPrincipalName, Location
+  | join kind=inner baseline on UserPrincipalName
+  | where BaselineSignins >= minBaselineSignins
+  | where not(set_has_element(KnownCountries, Location))
+  | project
+      TimeGenerated,
+      UserPrincipalName,
+      NewCountry = Location,
+      City,
+      IPAddress,
+      AppDisplayName,
+      UserAgent,
+      AuthenticationRequirement,
+      KnownCountries,
+      BaselineSignins
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+customDetails:
+  NewCountry: NewCountry
+  KnownCountries: KnownCountries
+  AuthRequirement: AuthenticationRequirement
+alertDetailsOverride:
+  alertDisplayNameFormat: "{{UserPrincipalName}} signed in from new country {{NewCountry}}"
+eventGroupingSettings:
+  aggregationKind: AlertPerResult
+version: 1.0.0
