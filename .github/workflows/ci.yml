@@ -1,0 +1,174 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  BICEP_VERSION: v0.49.2
+  BICEP_SHA256: 0ab9de90c2493f206f8281bae74f9ee2d5ed3605548dab1adf41fef185e1f7c5
+  ACTIONLINT_VERSION: 1.7.12
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+
+jobs:
+  lint:
+    name: actionlint + yamllint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install actionlint (pinned, checksum verified)
+        run: |
+          base="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          curl -sSLo actionlint.tar.gz "${base}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tar.gz" | sha256sum --check
+          tar xzf actionlint.tar.gz actionlint
+      - name: actionlint
+        run: ./actionlint -color
+      - name: yamllint
+        run: |
+          pip install -r requirements-dev.txt
+          yamllint -c .yamllint.yaml --strict .
+
+  iac:
+    name: Bicep build/lint + PSRule for Azure
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Bicep CLI (pinned, checksum verified)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSLo "$RUNNER_TEMP/bin/bicep" "https://github.com/Azure/bicep/releases/download/${BICEP_VERSION}/bicep-linux-x64"
+          echo "${BICEP_SHA256}  $RUNNER_TEMP/bin/bicep" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/bin/bicep"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "PSRULE_AZURE_BICEP_PATH=$RUNNER_TEMP/bin/bicep" >> "$GITHUB_ENV"
+      - name: bicep build and lint (warnings fail the build)
+        run: |
+          set -euo pipefail
+          bicep --version
+          for f in infra/main.bicep infra/tenant/entra-diagnostics.bicep playbooks/incident-enrich-notify/main.bicep; do
+            echo "::group::$f"
+            out="$(bicep lint "$f" 2>&1)"
+            echo "$out"
+            if grep -qE "Warning|Error" <<< "$out"; then echo "::error file=$f::bicep lint reported findings"; exit 1; fi
+            bicep build "$f" --stdout > /dev/null
+            echo "::endgroup::"
+          done
+          bicep build-params infra/main.bicepparam --stdout > /dev/null
+      - name: PSRule for Azure
+        uses: microsoft/ps-rule@46451b8f5258c41beb5ae69ed7190ccbba84112c # v2.9.0
+        with:
+          modules: PSRule.Rules.Azure
+          option: ps-rule.yaml
+          inputType: repository
+          outcome: Fail,Error
+          summary: true
+
+  schema-tests:
+    name: Rule schema, playbook and hygiene tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Generated rule templates are in sync with the YAML
+        run: python tools/build_rule_templates.py --check
+      - name: pytest
+        run: python -m pytest tests/schema tests/playbook tests/repo -q
+
+  kql-validate:
+    name: KQL validation (Kusto.Language)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore (locked)
+        run: dotnet restore tools/kql-validate --locked-mode
+      - name: Build
+        run: dotnet build tools/kql-validate -c Release --no-restore
+      - name: Self-test (the validator must be able to fail)
+        run: dotnet tools/kql-validate/bin/Release/net8.0/KqlValidate.dll --repo . --self-test
+      - name: Validate rules, workbook and runbook pivots
+        run: dotnet tools/kql-validate/bin/Release/net8.0/KqlValidate.dll --repo .
+
+  behaviour-tests:
+    name: Behaviour tests on the Kusto emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      kusto:
+        # Azure Data Explorer emulator ("Kustainer"), pinned by digest.
+        image: mcr.microsoft.com/azuredataexplorer/kustainer-linux@sha256:609fedf38a292b543ef0ee00d63de467016d8362050de08db78f32ae8412951a
+        env:
+          ACCEPT_EULA: "Y"
+        ports:
+          - 8080:8080
+        options: --memory 4g
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Run every rule against its TP and FP samples
+        env:
+          KUSTO_URL: http://localhost:8080
+        run: python tests/behaviour/run_behaviour_tests.py
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: behaviour-test-results
+          path: tests/behaviour/results.json
+          if-no-files-found: warn
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
