@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brigghouse/sentinel-detections-azure/schemas/analytics-rule.schema.json",
+  "title": "Microsoft Sentinel scheduled analytics rule (Azure-Sentinel community YAML format)",
+  "description": "Field names follow the Azure-Sentinel GitHub repository's Detections/*.yaml format. Limits (entity mappings, identifiers, custom details) follow the Sentinel documentation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "name", "description", "severity", "kind", "requiredDataConnectors",
+    "queryFrequency", "queryPeriod", "triggerOperator", "triggerThreshold",
+    "tactics", "relevantTechniques", "query", "entityMappings", "version"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "name": {"type": "string", "minLength": 10, "maxLength": 256},
+    "description": {"type": "string", "minLength": 50, "maxLength": 5000},
+    "severity": {"enum": ["Informational", "Low", "Medium", "High"]},
+    "status": {"enum": ["Available", "Deprecated"]},
+    "kind": {"const": "Scheduled"},
+    "requiredDataConnectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["connectorId", "dataTypes"],
+        "properties": {
+          "connectorId": {
+            "enum": [
+              "AzureActiveDirectory", "AzureActivity", "AzureKeyVault", "SecurityEvents",
+              "WindowsSecurityEvents", "MicrosoftThreatProtection", "AzureSecurityCenter",
+              "MicrosoftDefenderAdvancedThreatProtection"
+            ]
+          },
+          "dataTypes": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+        }
+      }
+    },
+    "queryFrequency": {"type": "string", "pattern": "^[1-9][0-9]*[mhd]$"},
+    "queryPeriod": {"type": "string", "pattern": "^[1-9][0-9]*[mhd]$"},
+    "triggerOperator": {"enum": ["gt", "lt", "eq", "ne"]},
+    "triggerThreshold": {"type": "integer", "minimum": 0, "maximum": 10000},
+    "tactics": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "Reconnaissance", "ResourceDevelopment", "InitialAccess", "Execution", "Persistence",
+          "PrivilegeEscalation", "DefenseEvasion", "CredentialAccess", "Discovery", "LateralMovement",
+          "Collection", "Exfiltration", "CommandAndControl", "Impact"
+        ]
+      }
+    },
+    "relevantTechniques": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"}
+    },
+    "query": {"type": "string", "minLength": 20, "maxLength": 10000},
+    "entityMappings": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entityType", "fieldMappings"],
+        "properties": {
+          "entityType": {
+            "enum": [
+              "Account", "Host", "IP", "URL", "FileHash", "File", "Process", "CloudApplication",
+              "DNS", "AzureResource", "RegistryKey", "RegistryValue", "SecurityGroup", "Mailbox",
+              "MailCluster", "MailMessage", "SubmissionMail", "Malware"
+            ]
+          },
+          "fieldMappings": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["identifier", "columnName"],
+              "properties": {
+                "identifier": {"type": "string"},
+                "columnName": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "customDetails": {
+      "type": "object",
+      "maxProperties": 20,
+      "propertyNames": {"pattern": "^[A-Za-z0-9]{1,20}$"},
+      "additionalProperties": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"}
+    },
+    "alertDetailsOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "alertDisplayNameFormat": {"type": "string", "maxLength": 256},
+        "alertDescriptionFormat": {"type": "string", "maxLength": 5000},
+        "alertSeverityColumnName": {"type": "string"},
+        "alertTacticsColumnName": {"type": "string"}
+      }
+    },
+    "eventGroupingSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aggregationKind"],
+      "properties": {"aggregationKind": {"enum": ["SingleAlert", "AlertPerResult"]}}
+    },
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"}
+  }
+}

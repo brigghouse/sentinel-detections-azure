@@ -1,0 +1,18 @@
+# .NET
+bin/
+obj/
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+
+# Test and build output
+tests/behaviour/results.json
+build/
+*.sarif
+
+# Local deployment parameters (may hold tenant-specific IDs)
+*.local.bicepparam
+.env
