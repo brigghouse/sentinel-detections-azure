@@ -52,3 +52,10 @@ def test_generated_rule_templates_are_current():
         ["python", "tools/build_rule_templates.py", "--check"], cwd=REPO, capture_output=True, text=True
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_readme_coverage_table_is_current():
+    result = subprocess.run(
+        ["python", "tools/render_coverage.py", "--check"], cwd=REPO, capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
