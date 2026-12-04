@@ -90,7 +90,7 @@ flowchart LR
 
 TP and FP are sample files in [`tests/samples/`](tests/samples). Most FP files hold several near misses at once (an out-of-window event, a lookalike operation, an allowlisted account), each named in the file's `description`.
 
-For a worked analyst narrative using the Global Administrator TP/FP fixtures, see [the synthetic case study](docs/case-studies/global-admin-assignment.md). It is explicitly a fixture-based exercise, not a tenant incident or deployment claim.
+For worked analyst narratives using the Global Administrator and MFA fatigue fixtures, see the [synthetic case studies](docs/case-studies/). They separate rule evidence from user intent, authorization and missing context; neither is a tenant incident or deployment claim.
 
 ## How the testing works
 

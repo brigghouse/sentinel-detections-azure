@@ -10,7 +10,7 @@
 
 ## What it detects
 
-Three or more MFA failures with result 500121 for a user in an hour, followed by a successful sign-in that satisfied MFA. The attacker already has the password; the user gave in and approved a prompt.
+Three or more MFA failures with result 500121 for a user in an hour, followed by a successful sign-in that satisfied MFA. This pattern is consistent with MFA fatigue, but it does not prove that an attacker initiated the prompts, that the user approved an unexpected request, or that the account is compromised.
 
 ## False positives
 
@@ -54,9 +54,7 @@ AuditLogs
 
 ## Containment
 
-- Revoke sessions and reset the password: the password is known to the attacker.
-- Remove MFA methods registered after the first denial.
-- Move the user to number matching / phishing-resistant MFA if not already enforced (number matching is default for Authenticator push but not for every method).
+If investigation confirms an unauthorised sign-in or malicious MFA-method change, follow the organisation's incident process. Depending on the evidence, this may include revoking sessions, resetting credentials, and removing unauthorised MFA methods. Preserve source records and record the reason for each action. Do not infer that a password is compromised from this sequence alone.
 
 ## Close criteria
 

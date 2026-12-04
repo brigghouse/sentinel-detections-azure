@@ -3,8 +3,9 @@ name: MFA fatigue - repeated MFA denials followed by a successful MFA sign-in
 description: |
   A user had at least 3 MFA challenges fail with result 500121 (MFA denied or not
   answered) within an hour and then completed an MFA sign-in after the first
-  denial. That pattern matches push-bombing: an attacker who already holds the
-  password keeps sending prompts until the user approves one to make them stop.
+  denial. This sequence is consistent with MFA fatigue/push-bombing, where an
+  attacker may repeatedly send prompts until a user approves one. The sequence
+  alone does not establish attacker control, user intent, or account compromise.
 severity: High
 status: Available
 kind: Scheduled
