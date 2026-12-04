@@ -72,3 +72,7 @@ SigninLogs
 - **True positive:** unauthorised assignment. Close after removal, initiator investigation, and review of all actions by the new admin.
 - **Benign positive:** matches an approved change; record the ticket number.
 - **False positive:** not expected for this logic.
+
+## Worked exercise
+
+For a fixture-based case narrative with evidence for/against, disposition and handover, see [Global Administrator assignment case study](../case-studies/global-admin-assignment.md). It uses synthetic emulator rows and is not a real incident.
