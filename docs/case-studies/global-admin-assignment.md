@@ -80,4 +80,4 @@ These examples explain what the query is designed to exclude. They do not measur
 
 ## Evidence boundary
 
-The repository's TP/FP samples and emulator harness establish rule behavior against supplied fixtures when CI runs; they do not establish Azure deployment, a real identity incident, an SLA measurement, or hands-on incident response. See the [project evaluation method](../evaluation.md) and [Sentinel deployment boundary](../../README.md).
+The repository's TP/FP samples and emulator harness establish rule behavior against supplied fixtures when CI runs; they do not establish Azure deployment, a real identity incident, an SLA measurement, or hands-on incident response. See the [project evaluation method](../../README.md#how-the-testing-works) and [Sentinel deployment boundary](../../README.md).
