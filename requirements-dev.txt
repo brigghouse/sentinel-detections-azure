@@ -1,5 +1,5 @@
 # Python tools for the schema, playbook, hygiene and behaviour tests.
-azure-kusto-data==6.0.6
+azure-kusto-data==7.0.0
 jsonschema==4.26.0
 pytest==9.1.1
 PyYAML==6.0.4
